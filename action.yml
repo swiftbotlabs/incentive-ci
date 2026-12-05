@@ -13,6 +13,9 @@ inputs:
   json:
     description: Write every recorded result as JSON here (uploaded as an artifact if set)
     default: ""
+  install:
+    description: Extra pip arguments for what your scoring code imports (e.g. "numpy" or "-r requirements-scoring.txt")
+    default: ""
 runs:
   using: composite
   steps:
@@ -20,7 +23,11 @@ runs:
       with:
         python-version: ${{ inputs.python-version }}
     - shell: bash
-      run: pip install "${{ github.action_path }}"
+      env:
+        IC_INSTALL: ${{ inputs.install }}
+      run: |
+        pip install "${{ github.action_path }}"
+        if [ -n "$IC_INSTALL" ]; then pip install $IC_INSTALL; fi
     - shell: bash
       env:
         IC_PATH: ${{ inputs.path }}

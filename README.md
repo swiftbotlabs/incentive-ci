@@ -37,14 +37,15 @@ The whole repository (tool tests, SN13 suite, subnet-template suite; run `exampl
 - **A pytest plugin** (`incentive` fixture, a results table after the run, `--ic-json` for the raw rows). Tests are plain pytest:
   build a population of strategies, `incentive.simulate(adapter, population, groups)`, assert on what each strategy earned.
 - **A CLI**: `incentive-ci run <dir> [--economics FILE] [--json FILE] [--mutate NAME]`. Exit code is pytest's.
-- **A GitHub Action** (`action.yml`): `uses: swiftbotlabs/incentive-ci@main` with `path: <your tests>`. This repo's own workflow
+- **A GitHub Action** (`action.yml`): `uses: swiftbotlabs/incentive-ci@main` with `path: <your tests>` (and `install:` for what your
+  scoring code imports, e.g. `numpy`). This repo's own workflow
   (`.github/workflows/ci.yml`, on push only) runs our own test suite, plus a **positive control**: the same suite with the P2P cap removed
   must fail, or the job fails.
 - **Adapters**: one per subnet. An adapter turns `{hotkey: strategy}` into the weight vector a validator would set. `incentive_ci/core.py`
   has the interface; a new subnet is one file.
 - **Consensus**: `consensus.yuma_lite`, the incentive step of Yuma 3 (stake-weighted kappa-median consensus, normalised and quantised
   as Yuma 3 does, then clipping) without bonds or dividends. `consensus.yuma_simulation` is a bridge that sends the same weight rows
-  through bactensor/yuma-simulation (optional dependency, tested at 0.1.1 / `2b976fd`; not vendored). `tests/test_consensus_bridge.py`
+  through bactensor/yuma-simulation (optional dependency, tested against its source at `2b976fd`, version 0.1.1; not vendored). `tests/test_consensus_bridge.py`
   checks the two agree to under 1e-6 per miner for 1, 2, 3 and 8 validators with equal and unequal stake. The bridge caught two
   differences in our first Yuma-lite, both fixed: it took the lower median for an even number of validators, and it did not normalise
   the consensus vector (summed incentive differed by up to 0.047 on random weights with 2 validators).
