@@ -1,0 +1,8 @@
+# Live chain parameters for SN13, as inputs. Read 2026-12-01. Replace with your own reading before trusting a payback number:
+# the pass/fail tests below do not depend on these, only the TAO/day and payback columns do.
+network_tao_per_day = 3600        # 0.5 TAO per block after the Dec 2025 halving, 7,200 blocks/day (bittensor.com docs, emissions)
+subnet_emission_share = 0.02      # ASSUMPTION, not read: SN13's share of network emission. Set it from taostats / your node.
+miner_share = 0.41                # default miner slot of a subnet's alpha emission (bittensor.com docs, emissions)
+registration_tao = 0.0035         # SN13 burn as shown in the taostats registration page title on 2026-12-01 (body did not load)
+horizon_days = 30
+source = "3600 TAO/day network (docs), SN13 share 2% ASSUMED, miners 41%, burn 0.0035 TAO (taostats, 2026-12-01)"
