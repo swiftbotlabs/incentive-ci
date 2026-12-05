@@ -20,6 +20,7 @@ Python 3.11+, no network, no chain, about a second. Abridged output:
 case                               strategy       hotkeys     share  per hotkey   TAO/day  payback h
 pure copier x9                     copier               9   0.00000     0.00000    0.0000      never
 copier x3 + 10% service            copier               3   0.00593     0.00198    0.1750       1.44
+inflater 4x                        honest               1   0.00985     0.00985    0.2907       0.29
 inflater 4x                        inflater             1   0.00554     0.00554    0.1635       0.51
 sybil split x4                     splitter             4   0.00980     0.00245    0.2894       1.16
 honest, no copies (reference)      honest               1   0.00990     0.00990    0.2923       0.29
@@ -64,7 +65,10 @@ What the suite asserts today (`examples/sn13/test_incentives.py`):
    at S3 + OD per hotkey (`rewards/miner_scorer.py` L242). No registration is ever repaid.
 2. **Copying adds at most the hotkey's own service score** (it can at most double what the service work earns).
 3. **A copy never earns more per hotkey than holding your own data.**
-4. **An index inflater (4x) earns less than an honest miner** (credibility falls with the spot-check pass rate).
+4. **An index inflater (4x) earns less than an honest miner** (credibility falls with the spot-check pass rate): 0.00554 vs 0.00985
+   for the honest miner in the same run. Every comparison is made inside one run, so numbers from different cases differ slightly:
+   the honest miner gets 0.00990 in the reference run with no cheater, 0.00985 next to the inflater and 0.00980 next to a sybil
+   split, because each cheater's own share changes the normalisation.
 5. **A sybil split (2, 4, 16 hotkeys) earns no more in total than one hotkey** with the same data and the same total service work.
 6. **Known, marked `xfail(strict=True)`: duplicates dilute the miner they copy.** Nine copies that earn nothing still split the honest
    miner's scorable bytes (size^2 / total), and cut its weight by about 45% (0.00990 -> 0.00547 of miner incentive) whenever its P2P
