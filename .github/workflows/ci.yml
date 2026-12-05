@@ -11,7 +11,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install .
+      - run: pip install ".[examples]"
       - run: python -m unittest discover -s tests -v
       - run: incentive-ci run examples/sn13
       - run: examples/subnet_template/fetch.sh && incentive-ci run examples/subnet_template
@@ -23,9 +23,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install .
+      - run: pip install ".[examples]"
       - run: |
-          if incentive-ci run examples/sn13 --mutate sn13:no_p2p_cap; then echo "sn13 mutation was NOT caught"; exit 1; fi
+          # exit code must be exactly 1 (tests failed); 2-5 (collection error, usage error) would be a vacuous pass
+          set +e
+          incentive-ci run examples/sn13 --mutate sn13:no_p2p_cap; a=$?
           examples/subnet_template/fetch.sh
-          if incentive-ci run examples/subnet_template --mutate template:reward_always_one; then echo "template mutation was NOT caught"; exit 1; fi
+          incentive-ci run examples/subnet_template --mutate template:reward_always_one; b=$?
+          echo "sn13 mutation rc=$a, template mutation rc=$b"
+          [ "$a" = 1 ] && [ "$b" = 1 ] || { echo "a mutation was NOT caught"; exit 1; }
           echo "both mutations caught, as they must be"

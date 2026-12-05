@@ -91,6 +91,7 @@ wallet, chain or network. `examples/subnet_template/adapter.py` (48 lines) runs 
 each validator sampling its own random miners every step, then Yuma-lite across validators.
 
 ```
+pip install -e ".[examples]"      # numpy, which the template's own reward code imports
 examples/subnet_template/fetch.sh && incentive-ci run examples/subnet_template      # 2 passed, 3 xfailed
 ```
 1. A lazy miner (never answers) earns 0. 2. A miner that answers 30% of the time earns under half of an honest miner (0.01871 vs
@@ -103,6 +104,7 @@ examples/subnet_template/fetch.sh && incentive-ci run examples/subnet_template  
    subnet built on it can inherit, not a claim about any live subnet.
 
 Positive control: `incentive-ci run examples/subnet_template --mutate template:reward_always_one` (every answer rewarded) fails 2 tests.
+The CI job requires exit code exactly 1 for each mutation run, so a collection or import error cannot pass as "caught".
 
 ## Port vs live
 - **Checked:** the port against SN13's own published test expectations (6 tests), and that the suite fails when a key rule is removed.

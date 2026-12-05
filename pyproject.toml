@@ -11,6 +11,10 @@ license = "MIT"
 requires-python = ">=3.11"
 dependencies = ["pytest>=7"]
 
+[project.optional-dependencies]
+examples = ["numpy>=1.24"]                       # the subnet-template example (its own reward code uses numpy)
+bridge = ["yuma-simulation==0.1.1", "torch"]     # consensus.yuma_simulation (Python 3.11-3.12)
+
 [project.scripts]
 incentive-ci = "incentive_ci.cli:main"
 
