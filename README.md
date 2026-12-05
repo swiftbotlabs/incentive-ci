@@ -90,6 +90,9 @@ method (here `BaseValidatorNeuron.update_scores`) out of its source file with `a
 wallet, chain or network. `examples/subnet_template/adapter.py` (48 lines) runs opentensor/bittensor-subnet-template at commit
 `539b77c` (MIT; fetched by `examples/subnet_template/fetch.sh`, not vendored): its own `get_rewards()` and `update_scores()`, with
 each validator sampling its own random miners every step, then Yuma-lite across validators.
+The template repository is archived (its last commit marks it superseded by Bittensor 11, and its networking targets SDK v10). Its
+reward and score-update functions do not use that networking, so they still run here; it stands for the many subnets that started
+from it, and it shows the adapter shape. Import mode on SN13's own scoring code is next.
 
 ```
 pip install -e ".[examples]"      # numpy, which the template's own reward code imports
