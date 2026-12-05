@@ -10,6 +10,7 @@ from typing import Dict, List, Mapping, Optional, Protocol
 
 
 class Adapter(Protocol):
+    """Implement `weights` (every validator scores the same way) or `weight_rows` (one row per validator, e.g. own sampling)."""
     name: str
 
     def weights(self, population: Mapping[str, object], epochs: int) -> Dict[str, float]:
@@ -58,7 +59,10 @@ def simulate(adapter: Adapter, population: Mapping[str, object], groups: Mapping
     """All validators run the same scoring on the same miners (an offline run), so Yuma-lite consensus returns the normalised weights;
     `validators` > 1 goes through consensus.yuma_lite anyway, so a custom adapter with per-validator noise can be plugged in."""
     from .consensus import yuma_lite
-    w = adapter.weights(population, epochs)
-    rows = [normalise(w) for _ in range(max(1, validators))]
+    if hasattr(adapter, "weight_rows"):        # adapters that model each validator separately (own sampling, own state)
+        rows = [normalise(r) for r in adapter.weight_rows(population, epochs, max(1, validators))]
+    else:
+        w = adapter.weights(population, epochs)
+        rows = [normalise(w) for _ in range(max(1, validators))]
     shares = yuma_lite(rows, [1.0] * len(rows))
     return Result(adapter.name, epochs, shares, {k: list(v) for k, v in (groups or {}).items()})

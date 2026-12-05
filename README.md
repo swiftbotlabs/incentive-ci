@@ -29,7 +29,7 @@ honest vs 9 non-earning copies     honest               1   0.00547     0.00547 
 11 passed, 1 xfailed
 ```
 
-The whole repository (tool tests + SN13 suite): `pytest -q` -> `20 passed, 1 xfailed`.
+The whole repository (tool tests, SN13 suite, subnet-template suite): `pytest -q` -> `22 passed, 4 xfailed`.
 
 ## What it is
 - **A pytest plugin** (`incentive` fixture, a results table after the run, `--ic-json` for the raw rows). Tests are plain pytest:
@@ -77,18 +77,38 @@ What the suite asserts today (`examples/sn13/test_incentives.py`):
 
 Positive control: `incentive-ci run examples/sn13 --mutate sn13:no_p2p_cap` removes the cap; 6 tests fail (every copier test), exit 1.
 
+## Import mode: a subnet's own code, unmodified (bittensor-subnet-template)
+`incentive_ci/importmode.py` loads a subnet's scoring file by path with `bittensor` replaced by an offline stub, and takes a validator
+method (here `BaseValidatorNeuron.update_scores`) out of its source file with `ast`, so the subnet's own code runs and nothing touches a
+wallet, chain or network. `examples/subnet_template/adapter.py` (48 lines) runs opentensor/bittensor-subnet-template at commit
+`539b77c` (MIT; fetched by `examples/subnet_template/fetch.sh`, not vendored): its own `get_rewards()` and `update_scores()`, with
+each validator sampling its own random miners every step, then Yuma-lite across validators.
+
+```
+examples/subnet_template/fetch.sh && incentive-ci run examples/subnet_template      # 2 passed, 3 xfailed
+```
+1. A lazy miner (never answers) earns 0. 2. A miner that answers 30% of the time earns under half of an honest miner (0.01872 vs
+   0.04679 per hotkey).
+3. **Known (strict xfail): relaying pays.** The reward checks only the answer's value, so a miner that forwards another miner's answer
+   is paid like the one that computed it (0.06093 vs 0.04304 in this run; the gap is sampling luck, see 4).
+4. **Known (strict xfail): sampling luck dominates.** With the template's defaults (sample_size 50, moving_average_alpha 0.1), 256
+   identical honest miners read after 1,000 steps get shares from 0.00051 to 0.01051 (20.6x) with one validator, and from 0.00177
+   to 0.00654 (3.7x) after Yuma-lite consensus over 8 validators. This is a property of the template's defaults, offered as a test a
+   subnet built on it can inherit, not a claim about any live subnet.
+
+Positive control: `incentive-ci run examples/subnet_template --mutate template:reward_always_one` (every answer rewarded) fails 2 tests.
+
 ## Port vs live
 - **Checked:** the port against SN13's own published test expectations (6 tests), and that the suite fails when a key rule is removed.
 - **Not checked yet:** SN13's live validators (defences outside the ported rules, such as S3 validation and OnDemand jobs, are inputs
   here, not modelled), and full Yuma (bonds, dividends, liquid alpha, commit-reveal).
 - **What would confirm it:** (1) a local Subtensor chain (`subtensor-localnet` Docker image, no test TAO needed): register the scripted
   hotkeys, have validators `set_weights` with the weights this tool produced, read incentive from the metagraph after a tempo and compare;
-  (2) import mode: run the subnet's own scoring modules under an offline `bittensor` stub instead of the port; (3) the SN13 maintainers'
+  (2) import mode (built, see above; applied to the subnet template so far): run SN13's own scoring modules under the offline `bittensor` stub instead of the port; (3) the SN13 maintainers'
   answer on finding 6.
 
 ## Status
-Working prototype. Next: yuma-simulation bridge at a pinned version, per-validator sampling noise, localnet comparison, import mode on a
-second subnet, a mutation report listing every scoring rule no test guards.
+Working prototype. Next: localnet comparison, import mode on SN13's own code, a mutation report listing every scoring rule no test guards.
 
 ## Credits
 SN13 Data Universe by Macrocosmos (MIT), read for the port; not vendored or executed here. Yuma Consensus as described in the Bittensor docs.

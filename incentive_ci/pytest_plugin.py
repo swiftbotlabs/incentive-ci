@@ -35,8 +35,8 @@ class Recorder:
         self.economics = economics
         self.rows: List[dict] = []
 
-    def simulate(self, adapter, population, groups=None, epochs=60, label="") -> Result:
-        r = simulate(adapter, population, groups, epochs)
+    def simulate(self, adapter, population, groups=None, epochs=60, label="", validators=1) -> Result:
+        r = simulate(adapter, population, groups, epochs, validators)
         for g in (groups or {}):
             row = {"case": label, "strategy": g, "hotkeys": len(groups[g]), "share": r.share(g), "per_hotkey": r.per_hotkey(g)}
             if self.economics:
