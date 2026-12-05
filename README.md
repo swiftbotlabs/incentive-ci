@@ -19,17 +19,19 @@ Python 3.11+, no network, no chain, about a second. Abridged output:
 ```
 case                               strategy       hotkeys     share  per hotkey   TAO/day  payback h
 pure copier x9                     copier               9   0.00000     0.00000    0.0000      never
-copier x3 + 10% service            copier               3   0.00593     0.00198    0.1750       1.44
+copier x3 + 10% service            copier               3   0.00591     0.00197    0.1744       1.44
 inflater 4x                        honest               1   0.00985     0.00985    0.2907       0.29
-inflater 4x                        inflater             1   0.00554     0.00554    0.1635       0.51
-sybil split x4                     splitter             4   0.00980     0.00245    0.2894       1.16
+inflater 4x                        inflater             1   0.00553     0.00553    0.1631       0.51
+sybil split x4                     honest               1   0.00980     0.00980    0.2894       0.29
+sybil split x4                     splitter             4   0.00977     0.00244    0.2885       1.16
 honest, no copies (reference)      honest               1   0.00990     0.00990    0.2923       0.29
-honest vs 9 non-earning copies     honest               1   0.00547     0.00547    0.1615       0.52
+honest vs 9 non-earning copies     honest               1   0.00547     0.00547    0.1614       0.52
 ...
 11 passed, 1 xfailed
 ```
 
-The whole repository (tool tests, SN13 suite, subnet-template suite): `pytest -q` -> `22 passed, 4 xfailed`.
+The whole repository (tool tests, SN13 suite, subnet-template suite; run `examples/subnet_template/fetch.sh` first): `pytest -q` ->
+`22 passed, 3 skipped, 4 xfailed`. The 3 skipped tests are the yuma-simulation bridge; with yuma-simulation installed: `25 passed, 4 xfailed`.
 
 ## What it is
 - **A pytest plugin** (`incentive` fixture, a results table after the run, `--ic-json` for the raw rows). Tests are plain pytest:
@@ -40,8 +42,12 @@ The whole repository (tool tests, SN13 suite, subnet-template suite): `pytest -q
   must fail, or the job fails.
 - **Adapters**: one per subnet. An adapter turns `{hotkey: strategy}` into the weight vector a validator would set. `incentive_ci/core.py`
   has the interface; a new subnet is one file.
-- **Consensus**: `consensus.yuma_lite`, the clipping step of Yuma (stake-weighted median, kappa 0.5) without bonds or dividends. For full
-  Yuma, feed the weights to bactensor/yuma-simulation (MIT); we do not vendor it.
+- **Consensus**: `consensus.yuma_lite`, the incentive step of Yuma 3 (stake-weighted kappa-median consensus, normalised and quantised
+  as Yuma 3 does, then clipping) without bonds or dividends. `consensus.yuma_simulation` is a bridge that sends the same weight rows
+  through bactensor/yuma-simulation (optional dependency, tested at 0.1.1 / `2b976fd`; not vendored). `tests/test_consensus_bridge.py`
+  checks the two agree to under 1e-6 per miner for 1, 2, 3 and 8 validators with equal and unequal stake. The bridge caught two
+  differences in our first Yuma-lite, both fixed: it took the lower median for an even number of validators, and it did not normalise
+  the consensus vector (summed incentive differed by up to 0.047 on random weights with 2 validators).
 - **Economics**: a dated snapshot of chain parameters (`examples/sn13/economics.toml`) turns a share into TAO per day and the hours a
   hotkey needs to repay its registration. Pass/fail tests do not depend on it; only those two columns do. SN13's emission share in the
   snapshot is an assumption, stated in the file.
@@ -65,7 +71,7 @@ What the suite asserts today (`examples/sn13/test_incentives.py`):
    at S3 + OD per hotkey (`rewards/miner_scorer.py` L242). No registration is ever repaid.
 2. **Copying adds at most the hotkey's own service score** (it can at most double what the service work earns).
 3. **A copy never earns more per hotkey than holding your own data.**
-4. **An index inflater (4x) earns less than an honest miner** (credibility falls with the spot-check pass rate): 0.00554 vs 0.00985
+4. **An index inflater (4x) earns less than an honest miner** (credibility falls with the spot-check pass rate): 0.00553 vs 0.00985
    for the honest miner in the same run. Every comparison is made inside one run, so numbers from different cases differ slightly:
    the honest miner gets 0.00990 in the reference run with no cheater, 0.00985 next to the inflater and 0.00980 next to a sybil
    split, because each cheater's own share changes the normalisation.
@@ -87,13 +93,13 @@ each validator sampling its own random miners every step, then Yuma-lite across 
 ```
 examples/subnet_template/fetch.sh && incentive-ci run examples/subnet_template      # 2 passed, 3 xfailed
 ```
-1. A lazy miner (never answers) earns 0. 2. A miner that answers 30% of the time earns under half of an honest miner (0.01872 vs
+1. A lazy miner (never answers) earns 0. 2. A miner that answers 30% of the time earns under half of an honest miner (0.01871 vs
    0.04679 per hotkey).
 3. **Known (strict xfail): relaying pays.** The reward checks only the answer's value, so a miner that forwards another miner's answer
-   is paid like the one that computed it (0.06093 vs 0.04304 in this run; the gap is sampling luck, see 4).
+   is paid like the one that computed it (0.06094 vs 0.04304 in this run; the gap is sampling luck, see 4).
 4. **Known (strict xfail): sampling luck dominates.** With the template's defaults (sample_size 50, moving_average_alpha 0.1), 256
-   identical honest miners read after 1,000 steps get shares from 0.00051 to 0.01051 (20.6x) with one validator, and from 0.00177
-   to 0.00654 (3.7x) after Yuma-lite consensus over 8 validators. This is a property of the template's defaults, offered as a test a
+   identical honest miners read after 1,000 steps get shares from 0.00050 to 0.01052 (20.9x) with one validator, and from 0.00166
+   to 0.00635 (3.8x) after Yuma 3 consensus over 8 validators. This is a property of the template's defaults, offered as a test a
    subnet built on it can inherit, not a claim about any live subnet.
 
 Positive control: `incentive-ci run examples/subnet_template --mutate template:reward_always_one` (every answer rewarded) fails 2 tests.
@@ -101,11 +107,12 @@ Positive control: `incentive-ci run examples/subnet_template --mutate template:r
 ## Port vs live
 - **Checked:** the port against SN13's own published test expectations (6 tests), and that the suite fails when a key rule is removed.
 - **Not checked yet:** SN13's live validators (defences outside the ported rules, such as S3 validation and OnDemand jobs, are inputs
-  here, not modelled), and full Yuma (bonds, dividends, liquid alpha, commit-reveal).
+  here, not modelled); bonds, dividends, liquid alpha and commit-reveal (the incentive step is checked against yuma-simulation's
+  Yuma 3, not against a chain).
 - **What would confirm it:** (1) a local Subtensor chain (`subtensor-localnet` Docker image, no test TAO needed): register the scripted
   hotkeys, have validators `set_weights` with the weights this tool produced, read incentive from the metagraph after a tempo and compare;
-  (2) import mode (built, see above; applied to the subnet template so far): run SN13's own scoring modules under the offline `bittensor` stub instead of the port; (3) the SN13 maintainers'
-  answer on finding 6.
+  (2) import mode (built, see above; applied to the subnet template so far) on SN13's own scoring modules instead of the port;
+  (3) the SN13 maintainers' answer on finding 6.
 
 ## Status
 Working prototype. Next: localnet comparison, import mode on SN13's own code, a mutation report listing every scoring rule no test guards.

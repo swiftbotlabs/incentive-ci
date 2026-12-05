@@ -7,7 +7,9 @@ from incentive_ci.core import Economics, normalise
 class TestCore(unittest.TestCase):
     def test_identical_validators_give_normalised_weights(self):
         row = normalise({"a": 3.0, "b": 1.0})
-        self.assertEqual(yuma_lite([row, row, row], [1, 1, 1]), {"a": 0.75, "b": 0.25})
+        self.assertEqual(yuma_lite([row, row, row], [1, 1, 1], yuma3_consensus=False), {"a": 0.75, "b": 0.25})
+        out = yuma_lite([row, row, row], [1, 1, 1])            # Yuma 3 quantises consensus to 1/65535
+        self.assertAlmostEqual(out["a"], 0.75, places=4)
 
     def test_outlier_validator_is_clipped_to_the_stake_median(self):
         honest = {"a": 0.5, "b": 0.5}
