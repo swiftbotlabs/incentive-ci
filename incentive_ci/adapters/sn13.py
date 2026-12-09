@@ -4,12 +4,12 @@ Strategies say what a hotkey LISTS in its index, what it can SERVE when a valida
 service work it does (an input: those parts of SN13 are not ported). The adapter does what an SN13 validator does each round:
 scorable bytes over every listed index, bucket value, the credibility update from the spot checks, then the weight score.
 
-Mutations (to prove a test would catch a bad commit): INCENTIVE_CI_MUTATION=sn13:no_p2p_cap removes the P2P cap of
-miner_scorer.py L242, the rule that stops index copying today.
+Mutations (to prove a test would catch a bad commit) and proposed rule changes are in incentive_ci/ports/sn13_mutants.py, e.g.
+`incentive-ci run examples/sn13 --mutate sn13:no_p2p_cap` removes the P2P cap of miner_scorer.py L242, the rule that stops index
+copying today; `incentive-ci mutants examples/sn13` runs all of them.
 """
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
 from typing import Dict, List, Mapping, Optional, Tuple
 
@@ -20,9 +20,12 @@ NOW = 1000          # current time bucket id: every bucket below is fresh (age s
 
 @dataclass
 class Honest:
-    """Lists and serves its own `bytes` of fresh data in its own bucket; does `service` units of S3 and OnDemand work each."""
+    """Lists and serves its own `bytes` of fresh data in its own bucket; does `service` units of S3 and OnDemand work each.
+    `bucket`: list a named bucket instead (two miners with the same name hold the same data); `s3`: S3 work if it differs from OD."""
     bytes: int = 50_000_000
     service: float = 0.0
+    bucket: str = ""
+    s3: Optional[float] = None
 
 
 @dataclass
@@ -51,11 +54,29 @@ class Split:
     service: float = 0.0
 
 
+@dataclass
+class Stale:
+    """Lists and serves `bytes` of data whose time bucket is `age_hours` old (SN13 values data by age; over 30 days it is worth 0)."""
+    bytes: int = 50_000_000
+    age_hours: int = 31 * 24
+    service: float = 0.0
+
+
+@dataclass
+class Burst:
+    """Honest (lists and serves `bytes`) until round `from_round`, then lists `factor` times as much from that round on."""
+    bytes: int = 50_000_000
+    factor: float = 4.0
+    from_round: int = 59
+    service: float = 0.0
+
+
 Strategy = object
 
 
-def _mutation() -> str:
-    return os.environ.get("INCENTIVE_CI_MUTATION", "")
+def service_of(s: Strategy) -> float:
+    """S3 + OnDemand work units of one hotkey (a Split hotkey does its share of the operator's work)."""
+    return s.service / s.parts if isinstance(s, Split) else s.service
 
 
 class SN13:
@@ -63,14 +84,19 @@ class SN13:
 
     def __init__(self, spot_checks: int = 10):
         self.spot_checks = spot_checks
+        self._round = 0
 
     def _index(self, hk: str, s: Strategy, population: Mapping[str, Strategy]) -> Dict[Tuple[int, str, int], int]:
         if isinstance(s, Honest):
-            return {(2, hk, NOW): s.bytes}
+            return {(2, s.bucket or hk, NOW): s.bytes}
+        if isinstance(s, Burst):
+            return {(2, hk, NOW): int(s.bytes * (s.factor if self._round >= s.from_round else 1))}
         if isinstance(s, Inflater):
             return {(2, hk, NOW): int(s.bytes * s.factor)}
         if isinstance(s, Split):
             return {(2, f"{s.owner}-{s.part}", NOW): s.bytes // s.parts}
+        if isinstance(s, Stale):
+            return {(2, hk, NOW - s.age_hours): s.bytes}
         if isinstance(s, Copier):
             t = population[s.target]
             return self._index(s.target, t, population)
@@ -78,25 +104,30 @@ class SN13:
 
     def _checks(self, s: Strategy) -> List[Tuple[bool, int]]:
         n = self.spot_checks
-        if isinstance(s, Inflater):
-            ok = 1.0 / s.factor if s.factor > 0 else 1.0
+        factor = s.factor if isinstance(s, Inflater) or (isinstance(s, Burst) and self._round >= s.from_round) else None
+        if factor:
+            ok = 1.0 / factor
             return [(True, int(1000 * ok)), (False, 1000 - int(1000 * ok))] * n
         return [(True, 1000)] * n
 
+    def counted(self, population: Mapping[str, Strategy]) -> Optional[set]:
+        """Hotkeys whose listings count toward bucket totals: None = all of them (SN13's rule). A proposal may replace this."""
+        return None
+
     def weights(self, population: Mapping[str, Strategy], epochs: int) -> Dict[str, float]:
-        idx = {hk: self._index(hk, s, population) for hk, s in population.items()}
-        sc = sn13.scorable_bytes(idx)
-        def svc(s):
-            return s.service / s.parts if isinstance(s, Split) else s.service
-        miners = {hk: sn13.Miner(od_boost=svc(s), s3_boost=svc(s), s3_credibility=1.0, od_credibility=1.0)
+        def s3_of(s):
+            return s.s3 if isinstance(s, Honest) and s.s3 is not None else service_of(s)
+        miners = {hk: sn13.Miner(od_boost=service_of(s), s3_boost=s3_of(s), s3_credibility=1.0, od_credibility=1.0)
                   for hk, s in population.items()}
-        for _ in range(epochs):
+        changing = any(isinstance(s, Burst) for s in population.values())
+        sc = None
+        for self._round in range(epochs):
+            if sc is None or changing:     # indexes are re-read each round only when a strategy changes its listing
+                idx = {hk: self._index(hk, s, population) for hk, s in population.items()}
+                sc = sn13.scorable_bytes(idx, self.counted(population))
             for hk, m in miners.items():
                 raw = sum(sn13.bucket_value(v, b[2], NOW) for b, v in sc[hk].items())
                 sn13.on_miner_evaluated(m, raw, self._checks(population[hk]))
-        if _mutation() == "sn13:no_p2p_cap":
-            return {hk: m.raw_score * sn13.P2P_REWARD_SCALE * m.credibility ** sn13.CREDIBILITY_EXP + 2 * m.od_boost
-                    for hk, m in miners.items()}
         return {hk: sn13.score_for_weights(m) for hk, m in miners.items()}
 
 

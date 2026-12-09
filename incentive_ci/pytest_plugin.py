@@ -12,6 +12,13 @@ import pytest
 from .core import Economics, Result, simulate
 
 
+def pytest_configure(config):
+    from .mutants import apply_from_env
+    name = apply_from_env()                 # INCENTIVE_CI_MUTATION, set by `incentive-ci run --mutate NAME`
+    if name:
+        config._ic_mutation = name
+
+
 def pytest_addoption(parser):
     g = parser.getgroup("incentive-ci")
     g.addoption("--ic-economics", default=None, help="TOML with miner_tao_per_day, registration_tao, horizon_days, source")

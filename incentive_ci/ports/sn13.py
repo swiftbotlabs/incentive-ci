@@ -7,7 +7,7 @@ What is NOT ported: S3 upload validation and OnDemand job handling themselves. T
 ondemand_boosts, ondemand_credibility, od_coverage_mult) are inputs of a strategy here, so a test states them explicitly.
 """
 from dataclasses import dataclass, field
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 # rewards/miner_scorer.py
 STARTING_CREDIBILITY = 0.0      # L43
@@ -20,14 +20,19 @@ MAX_AGE_IN_HOURS = 30 * 24
 Bucket = Tuple[int, str, int]   # (source, label, time_bucket_id)
 
 
-def scorable_bytes(indexes: Dict[str, Dict[Bucket, int]]) -> Dict[str, Dict[Bucket, int]]:
+def scorable_bytes(indexes: Dict[str, Dict[Bucket, int]], counted: Optional[Set[str]] = None) -> Dict[str, Dict[Bucket, int]]:
     """storage/validator/sqlite_memory_validator_storage.py L257-282 (read_miner_index SQL) and L300 (int()):
-    each miner's scorable bytes in a bucket = size * size * 1.0 / (sum of size over every miner holding that bucket), truncated to int."""
+    each miner's scorable bytes in a bucket = size * size * 1.0 / (sum of size over every miner holding that bucket), truncated to int.
+    `counted` (NOT in SN13; default None = SN13's rule, every miner counts) limits the bucket totals to those hotkeys, for testing
+    proposed rule changes (see ports/sn13_mutants.py)."""
     totals: Dict[Bucket, int] = {}
-    for idx in indexes.values():
+    for hk, idx in indexes.items():
+        if counted is not None and hk not in counted:
+            continue
         for b, size in idx.items():
             totals[b] = totals.get(b, 0) + size
-    return {hk: {b: int(size * size * 1.0 / totals[b]) if totals[b] else 0 for b, size in idx.items()} for hk, idx in indexes.items()}
+    return {hk: {b: int(size * size * 1.0 / totals[b]) if totals.get(b) and (counted is None or hk in counted) else 0
+                 for b, size in idx.items()} for hk, idx in indexes.items()}
 
 
 def age_scalar(time_bucket_id: int, current_time_bucket_id: int, max_age_in_hours: int = MAX_AGE_IN_HOURS) -> float:
