@@ -25,21 +25,27 @@ inflater 4x                        inflater             1   0.00553     0.00553 
 sybil split x4                     honest               1   0.00980     0.00980    0.2894       0.29
 sybil split x4                     splitter             4   0.00977     0.00244    0.2885       1.16
 honest, no copies (reference)      honest               1   0.00990     0.00990    0.2923       0.29
-honest vs 9 non-earning copies     honest               1   0.00547     0.00547    0.1614       0.52
+honest vs 9 copies, 0% service     honest               1   0.00547     0.00547    0.1614       0.52
+stale data (31 days)               stale                1   0.00492     0.00492    0.1452       0.58
+two miners, same bucket            duplicated           2   0.01463     0.00731    0.4318       0.39
+4x index jump in the last round    burst                1   0.00959     0.00959    0.2832       0.30
 ...
-11 passed, 1 xfailed
+15 passed, 2 xfailed
 ```
 
-The whole repository (tool tests, SN13 suite, subnet-template suite; run `examples/subnet_template/fetch.sh` first): `pytest -q` ->
-`22 passed, 3 skipped, 4 xfailed`. The 3 skipped tests are the yuma-simulation bridge; with yuma-simulation installed: `25 passed, 4 xfailed`.
+Suites: tool tests `pytest tests` -> 11 passed, 3 skipped (the 3 skipped tests are the yuma-simulation bridge, which pass with
+yuma-simulation installed); SN13 -> 15 passed, 2 xfailed; subnet template (run `examples/subnet_template/fetch.sh` first) -> 2 passed,
+3 xfailed.
 
 ## What it is
 - **A pytest plugin** (`incentive` fixture, a results table after the run, `--ic-json` for the raw rows). Tests are plain pytest:
   build a population of strategies, `incentive.simulate(adapter, population, groups)`, assert on what each strategy earned.
-- **A CLI**: `incentive-ci run <dir> [--economics FILE] [--json FILE] [--mutate NAME]`. Exit code is pytest's.
+- **A CLI**: `incentive-ci run <dir> [--economics FILE] [--json FILE] [--mutate NAME]` (exit code is pytest's) and
+  `incentive-ci mutants <dir>` (the mutation report, below).
 - **A GitHub Action** (`action.yml`): `uses: swiftbotlabs/incentive-ci@main` with `path: <your tests>` (and `install:` for what your
   scoring code imports, e.g. `numpy`). This repo's own workflow
-  (`.github/workflows/ci.yml`, on push only) runs our own test suite, plus a **positive control**: the same suite with the P2P cap removed
+  (`.github/workflows/ci.yml`, on push only) runs our own test suite, the mutation report (every catalogued SN13 rule mutation must
+  be caught), and a **positive control**: the same suite with the P2P cap removed
   must fail, or the job fails.
 - **Adapters**: one per subnet. An adapter turns `{hotkey: strategy}` into the weight vector a validator would set. `incentive_ci/core.py`
   has the interface; a new subnet is one file.
@@ -66,6 +72,9 @@ Strategies:
   spot-checked (it mirrors the data). This is miner-side data duplication, not validator weight copying.
 - `Split` (**sybil split**): one operator's data and service work divided evenly over k hotkeys.
 - `Inflater`: lists k times what it holds; byte-weighted spot checks find the gap.
+- `Burst`: honest for a number of rounds, then lists k times its data.
+- `Stale`: serves data older than SN13's 30-day limit. `Honest(bucket=...)` puts two miners on the same data; `Honest(s3=...)` sets
+  S3 work apart from OnDemand work.
 
 What the suite asserts today (`examples/sn13/test_incentives.py`):
 1. **Pure data copying never pays, at any N** (1, 3, 9, 27, 64 hotkeys): with no S3/OnDemand work a copy earns 0, because P2P is capped
@@ -80,9 +89,36 @@ What the suite asserts today (`examples/sn13/test_incentives.py`):
 6. **Known, marked `xfail(strict=True)`: duplicates dilute the miner they copy.** Nine copies that earn nothing still split the honest
    miner's scorable bytes (size^2 / total), and cut its weight by about 45% (0.00990 -> 0.00547 of miner incentive) whenever its P2P
    score is under its cap. At the snapshot's burn (0.0035 TAO per hotkey) that costs a griefer about 0.03 TAO. This assumes the copies
-   can serve the data when spot-checked (they mirror it); the strict xfail turns red the day a commit fixes it, so CI says so.
+   can serve the data when spot-checked (they mirror it); the strict xfail turns red the day a commit fixes it, so CI says so. The
+   test also runs with copies doing 1% of an honest miner's service work (0.00545; each copy then earns 0.00020).
+7. **Stale data earns less than fresh** (31-day-old data: 0.00492 vs 0.00985).
+8. **Unique data beats duplicated data**: two miners on the same bucket get 0.00731 each vs 0.00976 for a miner whose data nobody
+   else holds (the size^2 / total split pays for coverage).
+9. **A sudden 4x index jump is not paid at once**: 0.00959 in the round it jumps vs 0.00981 honest (the credibility cut on a raw-score
+   jump, `miner_scorer.py` L664-670; tested where P2P is under the service cap, which would otherwise hide it).
+10. **S3 credit is capped by OnDemand work**: 10x the S3 uploads earn the same as 2x (0.01207 each).
+
+Tests 7-10 were added because the first mutation report (below) showed no test guarded those rules.
 
 Positive control: `incentive-ci run examples/sn13 --mutate sn13:no_p2p_cap` removes the cap; 6 tests fail (every copier test), exit 1.
+
+## Mutation report: which scoring rules does no test guard?
+```
+incentive-ci mutants examples/sn13 [--known NAME,...] [--md report.md]
+```
+Runs the suite once per entry of a catalogue of rule mutations (`incentive_ci/ports/sn13_mutants.py`; each breaks one SN13 rule the way
+a careless commit could, and cites the SN13 line). A mutation that no test catches is a **survivor**: a rule a commit could break with
+CI still green. Survivors fail the report (exit 1) unless accepted with `--known`. `tests/test_mutants.py` is its positive control (a
+mutation that changes nothing must be reported as a survivor).
+
+The first report on the suite above caught **4 of 8**: removing the 30-day age limit, the size^2 / total split, the credibility cut on a
+raw-score jump or the S3 cap all left CI green. Tests 7-10 close those gaps; the report now catches **8 of 8**
+(`docs/mutation-report-sn13.md`; CI job `mutation-report` runs it on every push).
+
+The catalogue can also hold **proposals**: rule changes someone wants to make, reported as the known issues they fix and the tests they
+break. `sn13:proposal_unserviced_not_counted` leaves hotkeys with no S3 or OnDemand work out of each bucket's total (they earn 0
+anyway). It fixes finding 6 for copies doing no service (honest miner back to 0.00990) and breaks no test, but not for copies doing
+1% service (still 0.00545): a griefer keeps the dilution for a little service work. So it is not offered as the fix.
 
 ## Import mode: a subnet's own code, unmodified (bittensor-subnet-template)
 `incentive_ci/importmode.py` loads a subnet's scoring file by path with `bittensor` replaced by an offline stub, and takes a validator
@@ -119,9 +155,12 @@ The CI job requires exit code exactly 1 for each mutation run, so a collection o
   hotkeys, have validators `set_weights` with the weights this tool produced, read incentive from the metagraph after a tempo and compare;
   (2) import mode (built, see above; applied to the subnet template so far) on SN13's own scoring modules instead of the port;
   (3) the SN13 maintainers' answer on finding 6.
+- **Mutation testing checks the tests, not SN13.** A caught mutation shows the suite would notice that rule being removed from the port;
+  it says nothing about rules the port does not contain.
 
 ## Status
-Working prototype. Next: localnet comparison, import mode on SN13's own code, a mutation report listing every scoring rule no test guards.
+Working prototype. Done since checkpoint 1: import mode (subnet template), consensus bridge to yuma-simulation, the mutation report.
+Next: import mode on SN13's own code, a localnet comparison, mutation catalogues for the template and a second real subnet.
 
 ## Credits
 SN13 Data Universe by Macrocosmos (MIT), read for the port; not vendored or executed here. Yuma Consensus as described in the Bittensor docs.
