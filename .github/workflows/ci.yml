@@ -33,3 +33,15 @@ jobs:
           echo "sn13 mutation rc=$a, template mutation rc=$b"
           [ "$a" = 1 ] && [ "$b" = 1 ] || { echo "a mutation was NOT caught"; exit 1; }
           echo "both mutations caught, as they must be"
+  mutation-report:
+    # every SN13 rule mutation in the catalogue must be caught by some test (a survivor = a rule CI does not guard)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - run: incentive-ci mutants examples/sn13 --md mutation-report.md
+      - if: always()
+        run: cat mutation-report.md >> "$GITHUB_STEP_SUMMARY" || true
