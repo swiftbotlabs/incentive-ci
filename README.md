@@ -14,7 +14,8 @@ Built for the 2026 Bittensor Global Hackathon (Developer Tools & Infrastructure)
 pip install -e . && incentive-ci run examples/sn13
 ```
 
-Python 3.11+, no network, no chain, about a second. Abridged output:
+Python 3.11+, no network, no chain, about a second. No Bittensor SDK is needed: scoring code runs under an offline `bittensor` stub
+(`incentive_ci/importmode.py`), so it does not depend on the SDK version (v10 or v11). Abridged output:
 
 ```
 case                               strategy       hotkeys     share  per hotkey   TAO/day  payback h
