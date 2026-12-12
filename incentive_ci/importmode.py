@@ -35,7 +35,11 @@ class _Any:
 def bittensor_stub() -> types.ModuleType:
     bt = types.ModuleType("bittensor")
     bt.logging = _Log()
-    bt.__getattr__ = lambda name: _Any  # type: ignore[attr-defined]  (module-level __getattr__, PEP 562)
+    def __getattr__(name):  # module-level __getattr__ (PEP 562)
+        if name.startswith("__"):     # dunders (__file__, __path__, ...) stay missing: inspect and importlib probe them
+            raise AttributeError(name)
+        return _Any
+    bt.__getattr__ = __getattr__  # type: ignore[attr-defined]
     return bt
 
 

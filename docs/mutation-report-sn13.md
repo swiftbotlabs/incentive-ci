@@ -10,6 +10,7 @@
 | `sn13:no_growth_penalty` | a jump in raw score no longer scales credibility down by (previous/new)^(1/2.5) | rewards/miner_scorer.py L664-670 | caught | test_sudden_index_jump_is_not_paid_at_once |
 | `sn13:no_age_limit` | data older than 30 days keeps full value (age scalar always 1) | rewards/data_value_calculator.py L87-111 | caught | test_stale_data_earns_less_than_fresh |
 | `sn13:s3_uncapped` | S3 boost no longer capped at 2x the OnDemand component | rewards/miner_scorer.py L202-213 | caught | test_s3_credit_is_capped_by_ondemand_work |
+| `sn13:no_bucket_size_limit` | a listed bucket over 128 MB is read like any other (no size check) | common/data_v2.py L57-64 | caught | test_oversize_bucket_gets_no_data_credit |
 | `sn13:proposal_unserviced_not_counted` | PROPOSAL: listings of hotkeys with no S3 or OnDemand work are left out of each bucket's total (they earn 0 anyway) | storage/validator/sqlite_memory_validator_storage.py L257-282 (the SUM over miners) | PROPOSAL | fixes: test_copies_do_not_dilute_the_honest_miner[no-service]; breaks: none |
 
-8 of 8 mutations caught.
+9 of 9 mutations caught.

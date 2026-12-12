@@ -16,6 +16,8 @@ P2P_REWARD_SCALE = 0.05         # L63
 CRED_ALPHA = 0.15               # L77 (cred_alpha default)
 # common/constants.py L22 + rewards/data_desirability_lookup.py L58
 MAX_AGE_IN_HOURS = 30 * 24
+# common/constants.py L7 (utils.mb_to_bytes(128)): the most one listed bucket may hold
+BUCKET_SIZE_LIMIT_BYTES = 128 * 1024 * 1024
 
 Bucket = Tuple[int, str, int]   # (source, label, time_bucket_id)
 
@@ -33,6 +35,20 @@ def scorable_bytes(indexes: Dict[str, Dict[Bucket, int]], counted: Optional[Set[
             totals[b] = totals.get(b, 0) + size
     return {hk: {b: int(size * size * 1.0 / totals[b]) if totals.get(b) and (counted is None or hk in counted) else 0
                  for b, size in idx.items()} for hk, idx in indexes.items()}
+
+
+def index_ok(index: Dict[Bucket, int]) -> bool:
+    """common/data_v2.py L57-64: ScorableDataEntityBucket raises ValueError for a bucket over BUCKET_SIZE_LIMIT_BYTES. That happens
+    inside read_miner_index, after the index was stored (the compressed index itself is not size-checked, common/data.py L192-211), so
+    the miner's listings still count in every bucket total while the validator gets no index for it (vali_utils/miner_evaluator.py
+    L1376-1380). Found by running SN13's own code (examples/sn13/real/); the port had no such rule before."""
+    return all(0 <= size <= BUCKET_SIZE_LIMIT_BYTES for size in index.values())
+
+
+def on_miner_evaluated_without_index(m: "Miner") -> None:
+    """vali_utils/miner_evaluator.py L864-879 + rewards/miner_scorer.py L704-705: no index = one failed validation of 0 bytes, so the
+    credibility EMA moves toward 0; the last raw score is kept (it is what get_scores_for_weights reads)."""
+    update_credibility(m, [(False, 0)])
 
 
 def age_scalar(time_bucket_id: int, current_time_bucket_id: int, max_age_in_hours: int = MAX_AGE_IN_HOURS) -> float:

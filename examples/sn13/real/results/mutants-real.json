@@ -1,0 +1,191 @@
+{
+ "adapter": "real",
+ "baseline": {
+  "test_pure_copying_never_pays_at_any_n[1]": "passed",
+  "test_pure_copying_never_pays_at_any_n[3]": "passed",
+  "test_pure_copying_never_pays_at_any_n[9]": "passed",
+  "test_pure_copying_never_pays_at_any_n[27]": "passed",
+  "test_pure_copying_never_pays_at_any_n[64]": "passed",
+  "test_copying_gain_is_capped_by_own_service": "passed",
+  "test_copying_does_not_beat_honest_data": "passed",
+  "test_index_inflater_loses": "passed",
+  "test_sybil_split_does_not_pay[2]": "passed",
+  "test_sybil_split_does_not_pay[4]": "passed",
+  "test_sybil_split_does_not_pay[16]": "passed",
+  "test_stale_data_earns_less_than_fresh": "passed",
+  "test_unique_data_beats_duplicated_data": "passed",
+  "test_sudden_index_jump_is_not_paid_at_once": "passed",
+  "test_s3_credit_is_capped_by_ondemand_work": "passed",
+  "test_oversize_bucket_gets_no_data_credit": "passed",
+  "test_copies_do_not_dilute_the_honest_miner[no-service]": "xfailed",
+  "test_copies_do_not_dilute_the_honest_miner[1pct-service]": "xfailed"
+ },
+ "entries": [
+  {
+   "entry": "sn13:no_p2p_cap",
+   "verdict": "caught",
+   "failed": [
+    "test_copying_gain_is_capped_by_own_service",
+    "test_pure_copying_never_pays_at_any_n[1]",
+    "test_pure_copying_never_pays_at_any_n[27]",
+    "test_pure_copying_never_pays_at_any_n[3]",
+    "test_pure_copying_never_pays_at_any_n[64]",
+    "test_pure_copying_never_pays_at_any_n[9]"
+   ],
+   "fixes_known_issue": [],
+   "patch": [
+    {
+     "file": "rewards/miner_scorer.py",
+     "old": "p2p_capped = min(p2p_component, service_component) if service_component > 0 else 0.0",
+     "new": "p2p_capped = p2p_component"
+    }
+   ]
+  },
+  {
+   "entry": "sn13:p2p_alone_counts",
+   "verdict": "caught",
+   "failed": [
+    "test_pure_copying_never_pays_at_any_n[1]",
+    "test_pure_copying_never_pays_at_any_n[27]",
+    "test_pure_copying_never_pays_at_any_n[3]",
+    "test_pure_copying_never_pays_at_any_n[64]",
+    "test_pure_copying_never_pays_at_any_n[9]"
+   ],
+   "fixes_known_issue": [],
+   "patch": [
+    {
+     "file": "rewards/miner_scorer.py",
+     "old": "p2p_capped = min(p2p_component, service_component) if service_component > 0 else 0.0",
+     "new": "p2p_capped = min(p2p_component, service_component) if service_component > 0 else p2p_component"
+    }
+   ]
+  },
+  {
+   "entry": "sn13:no_size_split",
+   "verdict": "caught",
+   "failed": [
+    "test_unique_data_beats_duplicated_data"
+   ],
+   "fixes_known_issue": [
+    "test_copies_do_not_dilute_the_honest_miner[1pct-service]",
+    "test_copies_do_not_dilute_the_honest_miner[no-service]"
+   ],
+   "patch": [
+    {
+     "file": "storage/validator/sqlite_memory_validator_storage.py",
+     "old": "(mi.contentSizeBytes * mi.contentSizeBytes * 1.0\n                         / NULLIF(TotalContent.bucketTotalBytes, 0)) AS scorableBytes",
+     "new": "(mi.contentSizeBytes * 1.0) AS scorableBytes"
+    }
+   ]
+  },
+  {
+   "entry": "sn13:no_spot_check_failures",
+   "verdict": "caught",
+   "failed": [
+    "test_index_inflater_loses",
+    "test_sudden_index_jump_is_not_paid_at_once"
+   ],
+   "fixes_known_issue": [],
+   "patch": [
+    {
+     "file": "rewards/miner_scorer.py",
+     "old": "result.is_valid * result.content_size_bytes_validated",
+     "new": "True * result.content_size_bytes_validated"
+    }
+   ]
+  },
+  {
+   "entry": "sn13:linear_credibility",
+   "verdict": "caught",
+   "failed": [
+    "test_index_inflater_loses"
+   ],
+   "fixes_known_issue": [],
+   "patch": [
+    {
+     "file": "rewards/miner_scorer.py",
+     "old": "_CREDIBILITY_EXP = 2.5",
+     "new": "_CREDIBILITY_EXP = 1.0"
+    }
+   ]
+  },
+  {
+   "entry": "sn13:no_growth_penalty",
+   "verdict": "caught",
+   "failed": [
+    "test_sudden_index_jump_is_not_paid_at_once"
+   ],
+   "fixes_known_issue": [],
+   "patch": [
+    {
+     "file": "rewards/miner_scorer.py",
+     "old": "if previous_raw_score > 0 and score > previous_raw_score:",
+     "new": "if False:"
+    }
+   ]
+  },
+  {
+   "entry": "sn13:no_age_limit",
+   "verdict": "caught",
+   "failed": [
+    "test_stale_data_earns_less_than_fresh"
+   ],
+   "fixes_known_issue": [],
+   "patch": [
+    {
+     "file": "rewards/data_value_calculator.py",
+     "old": "data_age_in_hours = current_time_bucket_id - time_bucket_id",
+     "new": "data_age_in_hours = 0"
+    }
+   ]
+  },
+  {
+   "entry": "sn13:s3_uncapped",
+   "verdict": "caught",
+   "failed": [
+    "test_s3_credit_is_capped_by_ondemand_work"
+   ],
+   "fixes_known_issue": [],
+   "patch": [
+    {
+     "file": "rewards/miner_scorer.py",
+     "old": "return min(s3_boost, od_component * 2) * s3_cred",
+     "new": "return s3_boost * s3_cred"
+    }
+   ]
+  },
+  {
+   "entry": "sn13:no_bucket_size_limit",
+   "verdict": "caught",
+   "failed": [
+    "test_oversize_bucket_gets_no_data_credit"
+   ],
+   "fixes_known_issue": [],
+   "patch": [
+    {
+     "file": "common/data_v2.py",
+     "old": "if not 0 <= size_bytes <= constants.DATA_ENTITY_BUCKET_SIZE_LIMIT_BYTES:",
+     "new": "if not 0 <= size_bytes:"
+    },
+    {
+     "file": "common/data_v2.py",
+     "old": "if not 0 <= scorable_bytes <= constants.DATA_ENTITY_BUCKET_SIZE_LIMIT_BYTES:",
+     "new": "if not 0 <= scorable_bytes:"
+    }
+   ]
+  },
+  {
+   "entry": "control:comment_only",
+   "verdict": "SURVIVED",
+   "failed": [],
+   "fixes_known_issue": [],
+   "patch": [
+    {
+     "file": "rewards/miner_scorer.py",
+     "old": "# P2P cap: P2P can't exceed S3 + OD",
+     "new": "# P2P cap (comment changed by the control run)"
+    }
+   ]
+  }
+ ]
+}

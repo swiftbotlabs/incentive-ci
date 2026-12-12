@@ -1,0 +1,8 @@
+python 3.14.4, torch 2.9.0+cpu, pydantic 2.12.0
+SN13 checkout commit marker: 588031c45e9ba63a5d374950db44f769dd515e2f (matches 588031c45e9ba63a5d374950db44f769dd515e2f)
+imported rewards.miner_scorer from rewards/miner_scorer.py
+imported storage.validator.sqlite_memory_validator_storage from storage/validator/sqlite_memory_validator_storage.py
+imported rewards.data_value_calculator from rewards/data_value_calculator.py
+storage isolation: leftover rows detected while a connection stays open = True; clean run after close = True
+oversize bucket (200 MB): accepted at intake = True; stored = True; read_miner_index raises = True
+selfcheck OK

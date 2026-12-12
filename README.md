@@ -4,9 +4,11 @@ Regression tests for a Bittensor subnet's incentive mechanism: script honest and
 inflaters), run them through the subnet's scoring rules offline, and fail CI on the commit that makes cheating pay.
 Built for the 2026 Bittensor Global Hackathon (Developer Tools & Infrastructure), from 1 December 2026.
 
-> **Port, not live.** Every SN13 result below comes from our own port of SN13 Data Universe's scoring rules at commit `588031c`
-> (`incentive_ci/ports/sn13.py`), run offline with a simplified consensus step. It is not SN13's live validator code and has not been
-> checked against a running chain yet. See "Port vs live" below for what is checked and what would confirm it.
+> **A port, checked against SN13's own code; not a chain.** The SN13 results below come from our port of SN13 Data Universe's scoring
+> rules at commit `588031c` (`incentive_ci/ports/sn13.py`), run offline with a simplified consensus step. The same suite also runs on
+> SN13's own scoring code, unmodified, in a sandbox (`examples/sn13/real/`): every test outcome and every share is the same, and raw
+> weights agree to 8.2e-8. That run found one rule the port lacked (the 128 MB bucket limit), now ported and tested. Nothing here has
+> run on a chain yet. See "Port vs live" below.
 
 ## Run it (one command)
 
@@ -30,13 +32,14 @@ honest vs 9 copies, 0% service     honest               1   0.00547     0.00547 
 stale data (31 days)               stale                1   0.00492     0.00492    0.1452       0.58
 two miners, same bucket            duplicated           2   0.01463     0.00731    0.4318       0.39
 4x index jump in the last round    burst                1   0.00959     0.00959    0.2832       0.30
+one 200 MB bucket vs no data       oversize             1   0.00490     0.00490    0.1447       0.58
 ...
-15 passed, 2 xfailed
+16 passed, 2 xfailed
 ```
 
-Suites: tool tests `pytest tests` -> 11 passed, 3 skipped (the 3 skipped tests are the yuma-simulation bridge, which pass with
-yuma-simulation installed); SN13 -> 15 passed, 2 xfailed; subnet template (run `examples/subnet_template/fetch.sh` first) -> 2 passed,
-3 xfailed.
+Suites: tool tests `pytest tests` -> 16 passed, 3 skipped (the 3 skipped tests are the yuma-simulation bridge, which pass with
+yuma-simulation installed); SN13 -> 16 passed, 2 xfailed (also on SN13's own code, `examples/sn13/real/`); subnet template (run
+`examples/subnet_template/fetch.sh` first) -> 2 passed, 3 xfailed.
 
 ## What it is
 - **A pytest plugin** (`incentive` fixture, a results table after the run, `--ic-json` for the raw rows). Tests are plain pytest:
@@ -99,7 +102,11 @@ What the suite asserts today (`examples/sn13/test_incentives.py`):
    jump, `miner_scorer.py` L664-670; tested where P2P is under the service cap, which would otherwise hide it).
 10. **S3 credit is capped by OnDemand work**: 10x the S3 uploads earn the same as 2x (0.01207 each).
 
-Tests 7-10 were added because the first mutation report (below) showed no test guarded those rules.
+11. **A bucket over 128 MB gets no data credit**: SN13 cannot read an index with one (`common/data_v2.py` L57-64) and scores the miner
+   as having no index, so listing 200 MB in one bucket earns what the same service work earns with no data (0.00490 each).
+
+Tests 7-10 were added because the first mutation report (below) showed no test guarded those rules. Test 11 was added after running
+the suite on SN13's own code showed the port lacked the rule (see "SN13's own code" below).
 
 Positive control: `incentive-ci run examples/sn13 --mutate sn13:no_p2p_cap` removes the cap; 6 tests fail (every copier test), exit 1.
 
@@ -113,13 +120,47 @@ CI still green. Survivors fail the report (exit 1) unless accepted with `--known
 mutation that changes nothing must be reported as a survivor).
 
 The first report on the suite above caught **4 of 8**: removing the 30-day age limit, the size^2 / total split, the credibility cut on a
-raw-score jump or the S3 cap all left CI green. Tests 7-10 close those gaps; the report now catches **8 of 8**
-(`docs/mutation-report-sn13.md`; CI job `mutation-report` runs it on every push).
+raw-score jump or the S3 cap all left CI green. Tests 7-10 close those gaps; with test 11 and its mutation the report now catches
+**9 of 9** (`docs/mutation-report-sn13.md`; CI job `mutation-report` runs it on every push). The same 9 mutations, written as one- or
+two-line patches to SN13's own files, are caught by the same tests (`examples/sn13/real/`).
 
 The catalogue can also hold **proposals**: rule changes someone wants to make, reported as the known issues they fix and the tests they
 break. `sn13:proposal_unserviced_not_counted` leaves hotkeys with no S3 or OnDemand work out of each bucket's total (they earn 0
 anyway). It fixes finding 6 for copies doing no service (honest miner back to 0.00990) and breaks no test, but not for copies doing
 1% service (still 0.00545): a griefer keeps the dilution for a little service work. So it is not offered as the fix.
+
+## SN13's own code: the same suite, unmodified scoring
+`examples/sn13/real/` runs `examples/sn13/test_incentives.py` on SN13's own classes instead of the port: its validator storage
+(`SqliteMemoryValidatorStorage`, the size^2 / total SQL), `DataValueCalculator` and `MinerScorer` (`on_miner_evaluated`,
+`get_scores_for_weights`), imported unmodified from data-universe at `588031c`, with only `bittensor` stubbed and the clock fixed.
+Third-party code, so it runs only in a sandbox (no network, no home directory, 2 GB cap); the folder's README has the command.
+
+Result (12 Dec 2026, `examples/sn13/real/results/`): **16 passed, 2 xfailed on SN13's own code**, the same outcome for every test; all
+63 result rows identical (selected below); raw weights before consensus within 8.2e-8 (float32 tensors). **9 of 9 mutations**, applied
+as one- or two-line patches to SN13's own files, are caught by the same tests as on the port; a comment-only patch survives (control).
+
+| case | strategy | hotkeys | port | SN13's own code |
+|---|---|---|---|---|
+| pure copier x9 | copier | 9 | 0.00000 | 0.00000 |
+| pure copier x64 | copier | 64 | 0.00000 | 0.00000 |
+| copier x3 + 10% service | copier | 3 | 0.00197 | 0.00197 |
+| inflater 4x | inflater | 1 | 0.00553 | 0.00553 |
+| sybil split x4 | splitter | 4 | 0.00244 | 0.00244 |
+| stale data (31 days) | stale | 1 | 0.00492 | 0.00492 |
+| two miners, same bucket | duplicated | 2 | 0.00731 | 0.00731 |
+| 4x index jump in the last round | burst | 1 | 0.00959 | 0.00959 |
+| S3 10x vs 2x OnDemand | s3_10x | 1 | 0.01207 | 0.01207 |
+| one 200 MB bucket vs no data | oversize | 1 | 0.00490 | 0.00490 |
+| honest, no copies (reference) | honest | 1 | 0.00990 | 0.00990 |
+| honest vs 9 copies, 0% service | honest | 1 | 0.00547 | 0.00547 |
+| honest vs 9 copies, 0% service | copier | 9 | 0.00000 | 0.00000 |
+| honest vs 9 copies, 1% service | honest | 1 | 0.00545 | 0.00545 |
+| honest vs 9 copies, 1% service | copier | 9 | 0.00020 | 0.00020 |
+
+The first run, before the fix, differed in 2 of 20 runs: our inflater and burst strategies listed 200 MB in one bucket, which SN13
+refuses to read (128 MB limit, `common/data_v2.py` L57-64), so they earned less on SN13's code (inflater 0.00492, burst 0.00944) than on the
+port (0.00553, 0.00959). The port now has the rule, strategies list in buckets of at most 128 MB, and test 11 guards it.
+`tests/test_sn13_real_record.py` (in CI, port only) fails if the port drifts from the recorded results.
 
 ## Import mode: a subnet's own code, unmodified (bittensor-subnet-template)
 `incentive_ci/importmode.py` loads a subnet's scoring file by path with `bittensor` replaced by an offline stub, and takes a validator
@@ -129,7 +170,7 @@ wallet, chain or network. `examples/subnet_template/adapter.py` (48 lines) runs 
 each validator sampling its own random miners every step, then Yuma-lite across validators.
 The template repository is archived (its last commit marks it superseded by Bittensor 11, and its networking targets SDK v10). Its
 reward and score-update functions do not use that networking, so they still run here; it stands for the many subnets that started
-from it, and it shows the adapter shape. Import mode on SN13's own scoring code is next.
+from it, and it shows the adapter shape. For SN13's own scoring code see the section above.
 
 ```
 pip install -e ".[examples]"      # numpy, which the template's own reward code imports
@@ -148,21 +189,23 @@ Positive control: `incentive-ci run examples/subnet_template --mutate template:r
 The CI job requires exit code exactly 1 for each mutation run, so a collection or import error cannot pass as "caught".
 
 ## Port vs live
-- **Checked:** the port against SN13's own published test expectations (6 tests), and that the suite fails when a key rule is removed.
+- **Checked:** the port against SN13's own published test expectations (6 tests); the whole SN13 suite on SN13's own scoring code (same
+  outcomes, same shares, raw weights within 8.2e-8; 9 of 9 mutations caught there too); and that the suite fails when a key rule is removed.
 - **Not checked yet:** SN13's live validators (defences outside the ported rules, such as S3 validation and OnDemand jobs, are inputs
   here, not modelled); bonds, dividends, liquid alpha and commit-reveal (the incentive step is checked against yuma-simulation's
   Yuma 3, not against a chain).
 - **What would confirm it:** (1) a local Subtensor chain (`subtensor-localnet` Docker image, no test TAO needed): register the scripted
   hotkeys, have validators `set_weights` with the weights this tool produced, read incentive from the metagraph after a tempo and compare;
-  (2) import mode (built, see above; applied to the subnet template so far) on SN13's own scoring modules instead of the port;
-  (3) the SN13 maintainers' answer on finding 6.
-- **Mutation testing checks the tests, not SN13.** A caught mutation shows the suite would notice that rule being removed from the port;
-  it says nothing about rules the port does not contain.
+  (2) the SN13 maintainers' answer on finding 6. (Running SN13's own scoring code, once listed here, is done: see above.)
+- **Mutation testing checks the tests, not SN13.** A caught mutation shows the suite would notice that rule being removed; it says
+  nothing about rules the suite does not exercise.
 
 ## Status
-Working prototype. Done since checkpoint 1: import mode (subnet template), consensus bridge to yuma-simulation, the mutation report.
-Next: import mode on SN13's own code, a localnet comparison, mutation catalogues for the template and a second real subnet.
+Working prototype. Done since checkpoint 1: import mode (subnet template), consensus bridge to yuma-simulation, the mutation report,
+the SN13 suite and mutations on SN13's own code (one port gap found and fixed). Next: a localnet comparison, mutation catalogues for
+the template and a second real subnet.
 
 ## Credits
-SN13 Data Universe by Macrocosmos (MIT), read for the port; not vendored or executed here. Yuma Consensus as described in the Bittensor docs.
+SN13 Data Universe by Macrocosmos (MIT), read for the port and not vendored; its scoring code is executed only by `examples/sn13/real/`,
+from a separate checkout, in a sandbox. Yuma Consensus as described in the Bittensor docs.
 MIT licence (`LICENSE`).

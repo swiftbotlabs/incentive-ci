@@ -57,6 +57,20 @@ class TestSN13Port(unittest.TestCase):
         self.assertEqual(sn13.age_scalar(100 - sn13.MAX_AGE_IN_HOURS, 100), 0.5)
         self.assertEqual(sn13.age_scalar(99 - sn13.MAX_AGE_IN_HOURS, 100), 0.0)
 
+    def test_bucket_size_limit(self):
+        # common/constants.py L7 + common/data_v2.py L57-64: a bucket may hold at most 128 MB; one byte more and SN13 cannot read
+        # the index. Found by running SN13's own code (examples/sn13/real/).
+        b = (2, "x", 100)
+        self.assertTrue(sn13.index_ok({b: 128 * 1024 * 1024}))
+        self.assertFalse(sn13.index_ok({b: 128 * 1024 * 1024 + 1}))
+
+    def test_no_index_is_one_failed_validation(self):
+        # vali_utils/miner_evaluator.py L864-879 + miner_scorer.py L704-705: credibility EMA toward 0, raw score kept.
+        m = sn13.Miner(credibility=0.8, raw_score=123.0)
+        sn13.on_miner_evaluated_without_index(m)
+        self.assertAlmostEqual(m.credibility, 0.85 * 0.8, places=12)
+        self.assertEqual(m.raw_score, 123.0)
+
 
 if __name__ == "__main__":
     unittest.main()

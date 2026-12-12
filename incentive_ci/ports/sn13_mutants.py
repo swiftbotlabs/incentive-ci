@@ -10,7 +10,7 @@ from ..mutants import register
 from . import sn13
 
 _orig = {k: getattr(sn13, k) for k in ("score_for_weights", "update_credibility", "on_miner_evaluated", "age_scalar",
-                                        "s3_component", "scorable_bytes")}
+                                        "s3_component", "scorable_bytes", "index_ok")}
 
 
 @register("sn13:no_p2p_cap", "P2P credit no longer capped at the miner's S3 + OnDemand score", "rewards/miner_scorer.py L242")
@@ -71,6 +71,12 @@ def _no_age_limit():
 @register("sn13:s3_uncapped", "S3 boost no longer capped at 2x the OnDemand component", "rewards/miner_scorer.py L202-213")
 def _s3_uncapped():
     sn13.s3_component = lambda s3_boost, s3_cred, od_component: s3_boost * s3_cred if od_component > 0 else 0.0
+
+
+@register("sn13:no_bucket_size_limit", "a listed bucket over 128 MB is read like any other (no size check)",
+          "common/data_v2.py L57-64")
+def _no_bucket_size_limit():
+    sn13.index_ok = lambda index: True
 
 
 @register("sn13:proposal_unserviced_not_counted",

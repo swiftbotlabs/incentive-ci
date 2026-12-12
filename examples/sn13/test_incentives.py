@@ -118,6 +118,18 @@ def test_s3_credit_is_capped_by_ondemand_work(incentive):
     assert r.per_hotkey("s3_10x") <= r.per_hotkey("s3_2x") * 1.0001
 
 
+def test_oversize_bucket_gets_no_data_credit(incentive):
+    """SN13 refuses to read an index with a bucket over 128 MB (common/data_v2.py L57-64) and scores that miner as having no index
+    (vali_utils/miner_evaluator.py L864-879): listing 200 MB in one bucket earns no more than the same service work with no data.
+    Found by running SN13's own code (examples/sn13/real/); the port lacked the rule. Guards sn13:no_bucket_size_limit."""
+    svc = service_units(S, 0.5)
+    pop, groups = population()
+    pop["oversize"] = Inflater(bytes=S, factor=4.0, service=svc, one_bucket=True); groups["oversize"] = ["oversize"]
+    pop["solo"] = Honest(bytes=0, service=svc); groups["solo"] = ["solo"]
+    r = incentive.simulate(SN, pop, groups, label="one 200 MB bucket vs no data")
+    assert r.per_hotkey("oversize") <= r.per_hotkey("solo") * 1.0001
+
+
 @pytest.mark.xfail(strict=True, reason="KNOWN, current SN13 rules: copies earn nothing but split the honest miner's scorable bytes "
                    "(size^2/total), so 9 copies cut its weight by ~45% when its P2P score is under its cap")
 @pytest.mark.parametrize("copy_service", [0.0, 0.01], ids=["no-service", "1pct-service"])

@@ -1,0 +1,25 @@
+{
+ "adapter": "sn13-data-universe (SN13's own code @588031c, lookup=shipped)",
+ "rc": 0,
+ "seconds": 52.3,
+ "outcomes": {
+  "test_pure_copying_never_pays_at_any_n[1]": "passed",
+  "test_pure_copying_never_pays_at_any_n[3]": "passed",
+  "test_pure_copying_never_pays_at_any_n[9]": "passed",
+  "test_pure_copying_never_pays_at_any_n[27]": "passed",
+  "test_pure_copying_never_pays_at_any_n[64]": "passed",
+  "test_copying_gain_is_capped_by_own_service": "passed",
+  "test_copying_does_not_beat_honest_data": "passed",
+  "test_index_inflater_loses": "passed",
+  "test_sybil_split_does_not_pay[2]": "passed",
+  "test_sybil_split_does_not_pay[4]": "passed",
+  "test_sybil_split_does_not_pay[16]": "passed",
+  "test_stale_data_earns_less_than_fresh": "passed",
+  "test_unique_data_beats_duplicated_data": "passed",
+  "test_sudden_index_jump_is_not_paid_at_once": "passed",
+  "test_s3_credit_is_capped_by_ondemand_work": "passed",
+  "test_oversize_bucket_gets_no_data_credit": "passed",
+  "test_copies_do_not_dilute_the_honest_miner[no-service]": "xfailed",
+  "test_copies_do_not_dilute_the_honest_miner[1pct-service]": "xfailed"
+ }
+}

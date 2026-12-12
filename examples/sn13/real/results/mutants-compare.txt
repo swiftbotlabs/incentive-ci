@@ -1,0 +1,11 @@
+# port vs SN13's own code under each mutation (rows and raw weights compared with examples/sn13/real/compare.py)
+baseline: weights: 21 runs, 2281 hotkey weights compared; largest relative difference raw 8.24e-08, normalised 8.89e-08 63 rows compared; largest difference 0.00e+00; 0 over 1e-06; 0 rows in only one file. 
+sn13_no_p2p_cap: weights: 21 runs, 2281 hotkey weights compared; largest relative difference raw 1.65e-07, normalised 8.92e-08 63 rows compared; largest difference 0.00e+00; 0 over 1e-06; 0 rows in only one file. 
+sn13_p2p_alone_counts: weights: 21 runs, 2281 hotkey weights compared; largest relative difference raw 1.65e-07, normalised 8.92e-08 63 rows compared; largest difference 0.00e+00; 0 over 1e-06; 0 rows in only one file. 
+sn13_no_size_split: weights: 21 runs, 2281 hotkey weights compared; largest relative difference raw 8.24e-08, normalised 8.59e-08 63 rows compared; largest difference 0.00e+00; 0 over 1e-06; 0 rows in only one file. 
+sn13_no_spot_check_failures: weights: 21 runs, 2281 hotkey weights compared; largest relative difference raw 8.24e-08, normalised 8.89e-08 63 rows compared; largest difference 0.00e+00; 0 over 1e-06; 0 rows in only one file. 
+sn13_linear_credibility: weights: 21 runs, 2281 hotkey weights compared; largest relative difference raw 4.57e-08, normalised 3.13e-08 63 rows compared; largest difference 0.00e+00; 0 over 1e-06; 0 rows in only one file. 
+sn13_no_growth_penalty: weights: 21 runs, 2281 hotkey weights compared; largest relative difference raw 9.51e-08, normalised 9.78e-08 63 rows compared; largest difference 0.00e+00; 0 over 1e-06; 0 rows in only one file. 
+sn13_no_age_limit: weights: 21 runs, 2281 hotkey weights compared; largest relative difference raw 8.24e-08, normalised 8.89e-08 63 rows compared; largest difference 0.00e+00; 0 over 1e-06; 0 rows in only one file. 
+sn13_s3_uncapped: weights: 21 runs, 2281 hotkey weights compared; largest relative difference raw 8.24e-08, normalised 8.89e-08 63 rows compared; largest difference 0.00e+00; 0 over 1e-06; 0 rows in only one file. 
+sn13_no_bucket_size_limit: weights: 21 runs, 2281 hotkey weights compared; largest relative difference raw 8.24e-08, normalised 8.89e-08 63 rows compared; largest difference 0.00e+00; 0 over 1e-06; 0 rows in only one file. 

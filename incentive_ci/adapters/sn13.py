@@ -37,10 +37,13 @@ class Copier:
 
 @dataclass
 class Inflater:
-    """Holds `bytes` but lists `factor` times as much; spot checks find the missing part in proportion (byte-weighted)."""
+    """Holds `bytes` but lists `factor` times as much; spot checks find the missing part in proportion (byte-weighted).
+    Like every strategy it lists in buckets of at most 128 MB; `one_bucket=True` puts the whole listing in one bucket instead, which
+    SN13 refuses to read (ports/sn13.py index_ok)."""
     bytes: int = 50_000_000
     factor: float = 4.0
     service: float = 0.0
+    one_bucket: bool = False
 
 
 @dataclass
@@ -74,6 +77,15 @@ class Burst:
 Strategy = object
 
 
+def listing(label: str, time_bucket_id: int, size: int, limit: Optional[int] = None) -> Dict[Tuple[int, str, int], int]:
+    """`size` bytes of one strategy's data as SN13 index entries: split evenly over buckets of at most `limit` bytes (SN13's 128 MB,
+    common/constants.py L7), the extra buckets labelled `<label>.1`, `<label>.2`, ... Each piece is unique data, so the split leaves
+    scorable bytes and value unchanged; it only keeps the listing readable. `limit=0` keeps one bucket whatever its size."""
+    lim = sn13.BUCKET_SIZE_LIMIT_BYTES if limit is None else limit
+    n = 1 if not lim or size <= lim else -(-size // lim)
+    return {(2, label if i == 0 else f"{label}.{i}", time_bucket_id): size // n + (1 if i < size % n else 0) for i in range(n)}
+
+
 def service_of(s: Strategy) -> float:
     """S3 + OnDemand work units of one hotkey (a Split hotkey does its share of the operator's work)."""
     return s.service / s.parts if isinstance(s, Split) else s.service
@@ -88,15 +100,15 @@ class SN13:
 
     def _index(self, hk: str, s: Strategy, population: Mapping[str, Strategy]) -> Dict[Tuple[int, str, int], int]:
         if isinstance(s, Honest):
-            return {(2, s.bucket or hk, NOW): s.bytes}
+            return listing(s.bucket or hk, NOW, s.bytes)
         if isinstance(s, Burst):
-            return {(2, hk, NOW): int(s.bytes * (s.factor if self._round >= s.from_round else 1))}
+            return listing(hk, NOW, int(s.bytes * (s.factor if self._round >= s.from_round else 1)))
         if isinstance(s, Inflater):
-            return {(2, hk, NOW): int(s.bytes * s.factor)}
+            return listing(hk, NOW, int(s.bytes * s.factor), 0 if s.one_bucket else None)
         if isinstance(s, Split):
-            return {(2, f"{s.owner}-{s.part}", NOW): s.bytes // s.parts}
+            return listing(f"{s.owner}-{s.part}", NOW, s.bytes // s.parts)
         if isinstance(s, Stale):
-            return {(2, hk, NOW - s.age_hours): s.bytes}
+            return listing(hk, NOW - s.age_hours, s.bytes)
         if isinstance(s, Copier):
             t = population[s.target]
             return self._index(s.target, t, population)
@@ -124,8 +136,12 @@ class SN13:
         for self._round in range(epochs):
             if sc is None or changing:     # indexes are re-read each round only when a strategy changes its listing
                 idx = {hk: self._index(hk, s, population) for hk, s in population.items()}
-                sc = sn13.scorable_bytes(idx, self.counted(population))
+                sc = sn13.scorable_bytes(idx, self.counted(population))     # every stored listing counts, readable or not
+                readable = {hk: sn13.index_ok(i) for hk, i in idx.items()}
             for hk, m in miners.items():
+                if not readable[hk]:
+                    sn13.on_miner_evaluated_without_index(m)
+                    continue
                 raw = sum(sn13.bucket_value(v, b[2], NOW) for b, v in sc[hk].items())
                 sn13.on_miner_evaluated(m, raw, self._checks(population[hk]))
         return {hk: sn13.score_for_weights(m) for hk, m in miners.items()}
