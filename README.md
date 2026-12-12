@@ -10,6 +10,8 @@ Built for the 2026 Bittensor Global Hackathon (Developer Tools & Infrastructure)
 > weights agree to 8.2e-8. That run found one rule the port lacked (the 128 MB bucket limit), now ported and tested. Nothing here has
 > run on a chain yet. See "Port vs live" below.
 
+Who it is for, how a subnet adopts it and what it costs: [docs/go-to-market.md](docs/go-to-market.md).
+
 ## Run it (one command)
 
 ```
