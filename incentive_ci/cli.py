@@ -1,5 +1,6 @@
 """incentive-ci run <dir> [--economics FILE] [--json FILE] [--mutate NAME] [pytest args...]
 incentive-ci mutants <dir> [--prefix NAME] [--known A,B] [--md FILE]
+incentive-ci init [PATH] [--force] [--package NAME]
 
 run: runs the incentive tests in <dir> with the plugin loaded and prints what each strategy earned. Exit code = pytest's (0 = no
 strategy that the tests forbid pays). --mutate applies a named rule mutation (e.g. sn13:no_p2p_cap) to show the tests catch it.
@@ -8,6 +9,8 @@ mutants: the mutation report. Runs the tests once per mutation and proposal in t
 for each, which tests caught it. A mutation no test catches is a SURVIVOR: a scoring rule a commit could break with CI still green.
 Exit code 1 if any survivor is not listed in --known (or a run errors), else 0. Proposals never fail the report: it says which
 known issues (strict xfail) they fix and which tests they break.
+
+init: adds Incentive CI to a subnet built from bittensor-subnet-template (tests/incentives + a push workflow). See incentive_ci/init.py.
 """
 from __future__ import annotations
 
@@ -130,7 +133,16 @@ def main(argv=None) -> int:
     m.add_argument("--prefix", default=None, help="catalogue prefix (default: the directory name, e.g. sn13)")
     m.add_argument("--known", default=None, help="comma-separated survivors already accepted (do not fail the report)")
     m.add_argument("--md", default=None, help="also write the report as Markdown here")
+    i = sub.add_parser("init", help="add Incentive CI to a subnet built from bittensor-subnet-template")
+    i.add_argument("path", nargs="?", default=".", help="the subnet repository (default: .)")
+    i.add_argument("--force", action="store_true", help="overwrite files written by an earlier init")
+    i.add_argument("--package", default=None, help="the subnet package dir, if more than one looks like the template's")
     a, rest = p.parse_known_args(argv)
+    if a.cmd == "init":
+        if rest:
+            p.error(f"unknown arguments: {rest}")
+        from .init import main as init_main
+        return init_main(a.path, a.force, a.package)
     if a.cmd == "mutants":
         if rest:
             p.error(f"unknown arguments: {rest}")

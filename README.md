@@ -37,15 +37,80 @@ one 200 MB bucket vs no data       oversize             1   0.00490     0.00490 
 16 passed, 2 xfailed
 ```
 
-Suites: tool tests `pytest tests` -> 16 passed, 3 skipped (the 3 skipped tests are the yuma-simulation bridge, which pass with
+Suites: tool tests `pytest tests` -> 31 passed, 3 skipped (the 3 skipped tests are the yuma-simulation bridge, which pass with
 yuma-simulation installed); SN13 -> 16 passed, 2 xfailed (also on SN13's own code, `examples/sn13/real/`); subnet template (run
 `examples/subnet_template/fetch.sh` first) -> 2 passed, 3 xfailed.
+
+## Add it to your subnet in one command
+For a subnet built from opentensor/bittensor-subnet-template, run this in the subnet repository's root:
+
+```
+pip install "incentive-ci[examples] @ git+https://github.com/swiftbotlabs/incentive-ci@main"
+incentive-ci init
+```
+
+`init` finds the package that holds `validator/reward.py` and `base/validator.py` (`template/`, or whatever you renamed it to; also
+under `src/`), reads the reward function, the validator's `update_scores` (an override in `neurons/validator.py` wins) and the
+`--neuron.sample_size` / `--neuron.moving_average_alpha` defaults from your source with `ast` (nothing is imported or run), and writes:
+
+- `tests/incentives/adapter.py`: the import-mode adapter. Your own `get_rewards()` and `update_scores()` run, unmodified, under the
+  offline `bittensor` stub; each validator samples miners every step the way the template's `forward()` does.
+- `tests/incentives/test_incentives.py`: a starter suite. A lazy miner earns 0; a miner that answers 30% of the time earns under half;
+  and two known weaknesses of the template's rules as strict xfails (relaying pays; identical honest miners get very different
+  shares from sampling luck). If your subnet fixed one, the run reports XPASS(strict) and fails: delete that mark and keep the test.
+- `.github/workflows/incentive-ci.yml`: on push, `actions/checkout@v5` and `uses: swiftbotlabs/incentive-ci@v0.2.0` with
+  `path: tests/incentives`.
+
+It never overwrites a file without `--force` (and never writes through a symlink), and it exits 2 with a message if there is no
+template layout. What it cannot detect (a moved reward file, a changed `get_rewards` signature, a reward that no longer checks the
+template's `query * 2`) is written as `TODO(incentive-ci)` lines, and the suite stops with a message naming them until they are set.
+Real output, on an unmodified copy of the template at `539b77c`:
+
+```
+$ incentive-ci init
+incentive-ci init: subnet package `template` in .
+  reward:        template/validator/reward.py :: get_rewards
+  score update:  template/base/validator.py :: BaseValidatorNeuron.update_scores
+  defaults:      sample_size=50, moving_average_alpha=0.1 (template/utils/config.py)
+wrote tests/incentives/adapter.py
+wrote tests/incentives/test_incentives.py
+wrote tests/incentives/__init__.py
+wrote .github/workflows/incentive-ci.yml
+
+next: incentive-ci run tests/incentives
+(needs numpy, which the template's reward code imports; commit the files and the workflow runs on every push)
+
+$ incentive-ci run tests/incentives
+..xxx                                                                    [100%]
+=================== incentive-ci: what each strategy earned ====================
+case                               strategy       hotkeys     share  per hotkey
+template: lazy                     honest               1   0.04581     0.04581
+template: lazy                     lazy                 1   0.00000     0.00000
+template: lazy                     field               20   0.95419     0.04771
+template: answers 30%              honest               1   0.04549     0.04549
+template: answers 30%              flaky                1   0.01871     0.01871
+template: answers 30%              field               20   0.93580     0.04679
+template: relay                    honest               1   0.04304     0.04304
+template: relay                    relay                1   0.06094     0.06094
+template: relay                    field               20   0.89601     0.04480
+template: 256 identical, 1 val.    identical          256   1.00000     0.00391
+template: 256 identical, 8 val.    identical          256   1.00000     0.00391
+2 passed, 3 xfailed in 14.35s
+```
+
+Positive control: `incentive-ci run tests/incentives --mutate template:reward_always_one` (every answer rewarded) ends
+`2 failed, 3 xfailed in 14.42s`, exit code 1.
+
+The numbers are the same as `examples/subnet_template` (the hand-written adapter). The same holds on a copy with `template/` renamed
+to `mysubnet/` and its imports rewritten, and changing that copy's own `reward.py` to pay every answer fails the same two tests.
+`tests/test_init.py` covers detection (template, renamed, `src/`, override, partial layout, two candidates), refuse-overwrite,
+`--force`, symlinks, no layout, and runs the generated suite end to end on a miniature subnet.
 
 ## What it is
 - **A pytest plugin** (`incentive` fixture, a results table after the run, `--ic-json` for the raw rows). Tests are plain pytest:
   build a population of strategies, `incentive.simulate(adapter, population, groups)`, assert on what each strategy earned.
-- **A CLI**: `incentive-ci run <dir> [--economics FILE] [--json FILE] [--mutate NAME]` (exit code is pytest's) and
-  `incentive-ci mutants <dir>` (the mutation report, below).
+- **A CLI**: `incentive-ci run <dir> [--economics FILE] [--json FILE] [--mutate NAME]` (exit code is pytest's),
+  `incentive-ci mutants <dir>` (the mutation report, below) and `incentive-ci init [PATH] [--force]` (adoption, above).
 - **A GitHub Action** (`action.yml`): `uses: swiftbotlabs/incentive-ci@v0.2.0` with `path: <your tests>` (and `install:` for what your
   scoring code imports, e.g. `numpy`). This repo's own workflow
   (`.github/workflows/ci.yml`, on push only) runs our own test suite, the mutation report (every catalogued SN13 rule mutation must
