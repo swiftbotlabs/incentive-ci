@@ -46,7 +46,7 @@ yuma-simulation installed); SN13 -> 16 passed, 2 xfailed (also on SN13's own cod
   build a population of strategies, `incentive.simulate(adapter, population, groups)`, assert on what each strategy earned.
 - **A CLI**: `incentive-ci run <dir> [--economics FILE] [--json FILE] [--mutate NAME]` (exit code is pytest's) and
   `incentive-ci mutants <dir>` (the mutation report, below).
-- **A GitHub Action** (`action.yml`): `uses: swiftbotlabs/incentive-ci@main` with `path: <your tests>` (and `install:` for what your
+- **A GitHub Action** (`action.yml`): `uses: swiftbotlabs/incentive-ci@v0.2.0` with `path: <your tests>` (and `install:` for what your
   scoring code imports, e.g. `numpy`). This repo's own workflow
   (`.github/workflows/ci.yml`, on push only) runs our own test suite, the mutation report (every catalogued SN13 rule mutation must
   be caught), and a **positive control**: the same suite with the P2P cap removed
