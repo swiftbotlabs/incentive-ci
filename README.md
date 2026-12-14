@@ -63,6 +63,12 @@ under `src/`), reads the reward function, the validator's `update_scores` (an ov
 - `.github/workflows/incentive-ci.yml`: on push, `actions/checkout@v5` and `uses: swiftbotlabs/incentive-ci@v0.2.0` with
   `path: tests/incentives`.
 
+**On GitLab:** `incentive-ci init --ci gitlab` writes the same `tests/incentives/` files and, instead of the workflow, a GitLab CI job
+`.gitlab/incentive-ci.yml` (push pipelines only, `python:3.12-slim`, installs this repository's `v0.2.0` source archive, runs
+`incentive-ci run tests/incentives --json incentive-ci.json` and keeps the JSON as an artifact; no variables or tokens used). It adds
+`.gitlab-ci.yml` with one `include:` of that job only if you have none; an existing `.gitlab-ci.yml` is never edited, and init prints
+the two lines to add to it.
+
 It never overwrites a file without `--force` (and never writes through a symlink), and it exits 2 with a message if there is no
 template layout. What it cannot detect (a moved reward file, a changed `get_rewards` signature, a reward that no longer checks the
 template's `query * 2`) is written as `TODO(incentive-ci)` lines, and the suite stops with a message naming them until they are set.
@@ -106,13 +112,14 @@ Positive control: `incentive-ci run tests/incentives --mutate template:reward_al
 The numbers are the same as `examples/subnet_template` (the hand-written adapter). The same holds on a copy with `template/` renamed
 to `mysubnet/` and its imports rewritten, and changing that copy's own `reward.py` to pay every answer fails the same two tests.
 `tests/test_init.py` covers detection (template, renamed, `src/`, override, partial layout, two candidates), refuse-overwrite,
-`--force`, symlinks, no layout, and runs the generated suite end to end on a miniature subnet.
+`--force`, symlinks, no layout, the GitLab variant (same adapter and suite, job file protected, an existing `.gitlab-ci.yml` left
+untouched), and runs the generated suite end to end on a miniature subnet.
 
 ## What it is
 - **A pytest plugin** (`incentive` fixture, a results table after the run, `--ic-json` for the raw rows). Tests are plain pytest:
   build a population of strategies, `incentive.simulate(adapter, population, groups)`, assert on what each strategy earned.
 - **A CLI**: `incentive-ci run <dir> [--economics FILE] [--json FILE] [--mutate NAME]` (exit code is pytest's),
-  `incentive-ci mutants <dir>` (the mutation report, below) and `incentive-ci init [PATH] [--force]` (adoption, above).
+  `incentive-ci mutants <dir>` (the mutation report, below) and `incentive-ci init [PATH] [--force] [--ci github|gitlab]` (adoption, above).
 - **A GitHub Action** (`action.yml`): `uses: swiftbotlabs/incentive-ci@v0.2.0` with `path: <your tests>` (and `install:` for what your
   scoring code imports, e.g. `numpy`). This repo's own workflow
   (`.github/workflows/ci.yml`, on push only) runs our own test suite, the mutation report (every catalogued SN13 rule mutation must

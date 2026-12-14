@@ -1,4 +1,4 @@
-"""incentive-ci init [PATH] [--force] [--package NAME]: add Incentive CI to a subnet built from opentensor/bittensor-subnet-template.
+"""incentive-ci init [PATH] [--force] [--package NAME] [--ci github|gitlab]: add Incentive CI to a subnet built from opentensor/bittensor-subnet-template.
 
 Finds the package that holds `validator/reward.py` and `base/validator.py` (`template/` in the template, or the name it was renamed
 to), reads the scoring entry points and config defaults from the source (with `ast`; nothing is imported or run), and writes:
@@ -6,7 +6,10 @@ to), reads the scoring entry points and config defaults from the source (with `a
   tests/incentives/adapter.py          import-mode adapter: the subnet's own get_rewards() and update_scores() run, unmodified
   tests/incentives/test_incentives.py  starter suite: lazy, flaky, relay, identical-honest spread
   tests/incentives/__init__.py         (only if missing)
-  .github/workflows/incentive-ci.yml   on push: checkout + the Incentive CI action on tests/incentives
+  .github/workflows/incentive-ci.yml   on push: checkout + the Incentive CI action on tests/incentives       (--ci github, default)
+  .gitlab/incentive-ci.yml             on push: a GitLab CI job running the same tests                     (--ci gitlab)
+  .gitlab-ci.yml                       (--ci gitlab, only if missing) includes .gitlab/incentive-ci.yml; an existing one is never
+                                       touched: init prints the two `include:` lines to add to it
 
 What it could not detect is written with `TODO(incentive-ci)` markers, and the suite stops with a message that names them.
 Existing files are never overwritten without --force. Exit codes: 0 written, 1 refused (files exist), 2 no template layout found.
@@ -22,6 +25,10 @@ from typing import List, Optional, Tuple
 ACTION = "swiftbotlabs/incentive-ci@v0.2.0"
 TESTS_DIR = "tests/incentives"
 WORKFLOW = ".github/workflows/incentive-ci.yml"
+GITLAB_JOB = ".gitlab/incentive-ci.yml"
+GITLAB_ROOT = ".gitlab-ci.yml"
+SOURCE_TARBALL = "https://github.com/swiftbotlabs/incentive-ci/archive/refs/tags/{tag}.tar.gz"   # same tag as ACTION; no git needed
+CI_KINDS = ("github", "gitlab")
 MAX_SOURCE_BYTES = 2_000_000          # a scoring file bigger than this is not parsed (detection fails with a TODO instead)
 SKIP_DIRS = {"tests", "test", "docs", "doc", "scripts", "contrib", "node_modules", "venv", "env", "build", "dist", "site-packages"}
 TEMPLATE_SAMPLE_SIZE, TEMPLATE_ALPHA = 50, 0.1
@@ -335,14 +342,15 @@ class Subnet:
 '''
 
 
-def render_tests(lay: Layout, version: str) -> str:
+def render_tests(lay: Layout, version: str, ci: str = "github") -> str:
     n = lay.name
+    ci_file = GITLAB_JOB if ci == "gitlab" else WORKFLOW
     ss = lay.sample_size if lay.sample_size is not None else TEMPLATE_SAMPLE_SIZE
     al = lay.alpha if lay.alpha is not None else TEMPLATE_ALPHA
     return f'''"""Incentive tests for this subnet (`{lay.package}`), in IMPORT MODE: the subnet's own get_rewards() and update_scores() run.
 
 Written by `incentive-ci init` (incentive-ci {version}) as a starter suite; add your own strategies and limits.
-Run: incentive-ci run {TESTS_DIR}        (in CI: {WORKFLOW})
+Run: incentive-ci run {TESTS_DIR}        (in CI: {ci_file})
 Positive control: incentive-ci run {TESTS_DIR} --mutate template:reward_always_one (rewards every answer) must fail.
 
 A strict xfail is a KNOWN weakness of the template's rules, kept so CI goes red when it changes: if your subnet fixed it, the run
@@ -427,6 +435,32 @@ jobs:
 '''
 
 
+def render_gitlab_job(lay: Layout, version: str) -> str:
+    tag = ACTION.rsplit("@", 1)[1]
+    return f'''# Written by `incentive-ci init --ci gitlab` (incentive-ci {version}). Push pipelines only: runs this repository's incentive
+# tests ({TESTS_DIR}). No secrets or variables used, no schedule. Included from .gitlab-ci.yml.
+incentive-ci:
+  image: python:3.12-slim
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+  script:
+    - pip install --no-cache-dir "{SOURCE_TARBALL.format(tag=tag)}"
+    - pip install --no-cache-dir numpy   # plus whatever your reward code imports, e.g. "numpy torch" or "-r requirements.txt"
+    - incentive-ci run {TESTS_DIR} --json incentive-ci.json
+  artifacts:
+    when: always
+    paths:
+      - incentive-ci.json
+'''
+
+
+GITLAB_INCLUDE = f"include:\n  - local: {GITLAB_JOB}\n"
+
+
+def render_gitlab_root(lay: Layout, version: str) -> str:
+    return f"# Written by `incentive-ci init --ci gitlab` (incentive-ci {version}).\n{GITLAB_INCLUDE}"
+
+
 # ---------------------------------------------------------------------------------------------------------------- writing
 
 def _version() -> str:
@@ -437,14 +471,22 @@ def _version() -> str:
         return "dev"
 
 
-def plan(lay: Layout, version: str) -> List[Tuple[str, str, bool]]:
-    """(relative path, content, overwrite-protected). __init__.py is created only when missing and never counts as a conflict."""
-    return [
+def plan(lay: Layout, version: str, ci: str = "github") -> List[Tuple[str, str, bool]]:
+    """(relative path, content, overwrite-protected). Unprotected files (__init__.py, a root .gitlab-ci.yml) are created only when
+    missing, are never replaced (not even with --force) and never count as a conflict."""
+    files = [
         (f"{TESTS_DIR}/adapter.py", render_adapter(lay, version), True),
-        (f"{TESTS_DIR}/test_incentives.py", render_tests(lay, version), True),
+        (f"{TESTS_DIR}/test_incentives.py", render_tests(lay, version, ci), True),
         (f"{TESTS_DIR}/__init__.py", "", False),
-        (WORKFLOW, render_workflow(lay, version), True),
     ]
+    if ci == "gitlab":
+        return files + [(GITLAB_JOB, render_gitlab_job(lay, version), True), (GITLAB_ROOT, render_gitlab_root(lay, version), False)]
+    return files + [(WORKFLOW, render_workflow(lay, version), True)]
+
+
+def _includes_job(text: str) -> bool:
+    """Does an existing .gitlab-ci.yml already include our job file? (a plain text check; init never edits that file)"""
+    return any(GITLAB_JOB in line and not line.lstrip().startswith("#") for line in text.splitlines())
 
 
 def _inside(root: str, path: str) -> bool:
@@ -452,10 +494,13 @@ def _inside(root: str, path: str) -> bool:
     return r == root or r.startswith(root + os.sep)
 
 
-def write(lay: Layout, force: bool, out=None) -> int:
+def write(lay: Layout, force: bool, out=None, ci: str = "github") -> int:
     out = out or sys.stdout
     root = lay.root
-    files = plan(lay, _version())
+    if ci not in CI_KINDS:
+        print(f"incentive-ci init: --ci must be one of {', '.join(CI_KINDS)}", file=sys.stderr)
+        return 2
+    files = plan(lay, _version(), ci)
     targets = [(rel, os.path.join(root, *rel.split("/")), content, protected) for rel, content, protected in files]
     for rel, p, _, _ in targets:                      # never write through a link, or into a directory outside the repository
         d = os.path.dirname(p)
@@ -497,16 +542,23 @@ def write(lay: Layout, force: bool, out=None) -> int:
         print(f"\n{len(lay.todos)} TODO(incentive-ci) marker(s) to resolve in {TESTS_DIR}/adapter.py:", file=out)
         for t in lay.todos:
             print(f"  - {t}", file=out)
+    if ci == "gitlab":
+        gl = os.path.join(root, GITLAB_ROOT)
+        existing = _read(gl)
+        if existing is not None and not _includes_job(existing) and not existing.startswith("# Written by `incentive-ci init"):
+            print(f"\n{GITLAB_ROOT} already exists and was not changed. Add this to it so the job runs:\n{GITLAB_INCLUDE}"
+                  f"(if it already has an `include:` list, add only the `- local: {GITLAB_JOB}` line to that list)", file=out)
     cd = "" if here == root else f"cd {shown} && "
     print(f"\nnext: {cd}incentive-ci run {TESTS_DIR}", file=out)
-    print("(needs numpy, which the template's reward code imports; commit the files and the workflow runs on every push)", file=out)
+    where = "the GitLab job" if ci == "gitlab" else "the workflow"
+    print(f"(needs numpy, which the template's reward code imports; commit the files and {where} runs on every push)", file=out)
     return 0
 
 
-def main(path: str, force: bool, package: Optional[str] = None) -> int:
+def main(path: str, force: bool, package: Optional[str] = None, ci: str = "github") -> int:
     try:
         lay = detect(path, package)
     except NoLayout as e:
         print(f"incentive-ci init: {e}", file=sys.stderr)
         return 2
-    return write(lay, force)
+    return write(lay, force, ci=ci)

@@ -17,7 +17,8 @@ not as a red build.
 **How they adopt it.**
 1. `pip install "incentive-ci[examples] @ git+https://github.com/swiftbotlabs/incentive-ci@main"`
 2. `incentive-ci init` in the subnet repository (template-derived subnets: it finds the package, reads the reward and score-update
-   code with `ast`, never runs it, and writes `tests/incentives/` plus `.github/workflows/incentive-ci.yml` pinned to a release).
+   code with `ast`, never runs it, and writes `tests/incentives/` plus `.github/workflows/incentive-ci.yml` pinned to a release;
+   subnets hosted on GitLab use `incentive-ci init --ci gitlab`, which writes a GitLab CI job running the same suite).
 3. Commit. Every push now runs the suite; a change that pays a cheater fails the build.
 
 For subnets not derived from the template, the adapter is one file: the subnet's scoring function by path (import mode) or a port

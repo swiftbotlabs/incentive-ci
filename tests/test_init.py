@@ -222,6 +222,92 @@ class TestWrite(unittest.TestCase):
             shutil.rmtree(outside, ignore_errors=True)
 
 
+class TestGitLab(unittest.TestCase):
+    """--ci gitlab: a GitLab CI job instead of the GitHub workflow; the root .gitlab-ci.yml is created only when missing and an
+    existing one is never edited (init prints the include lines instead). The tests and adapter are the same as for GitHub."""
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        make_subnet(self.root)
+        self.job = os.path.join(self.root, ".gitlab", "incentive-ci.yml")
+        self.gl = os.path.join(self.root, ".gitlab-ci.yml")
+
+    def tearDown(self):
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def yaml_or_skip(self, path):
+        try:
+            import yaml
+        except ImportError:
+            return None
+        with open(path) as f:
+            return yaml.safe_load(f)
+
+    def test_writes_job_and_root_include(self):
+        rc, out, _ = run_init(self.root, "--ci", "gitlab")
+        self.assertEqual(rc, 0)
+        for rel in ("tests/incentives/adapter.py", "tests/incentives/test_incentives.py", ".gitlab/incentive-ci.yml", ".gitlab-ci.yml"):
+            self.assertIn(f"wrote {rel}", out)
+        self.assertFalse(os.path.exists(os.path.join(self.root, ".github")))           # no GitHub workflow with --ci gitlab
+        with open(self.job) as f:
+            job = f.read()
+        self.assertIn('if: $CI_PIPELINE_SOURCE == "push"', job)
+        self.assertIn("incentive-ci/archive/refs/tags/" + init.ACTION.rsplit("@", 1)[1] + ".tar.gz", job)   # same tag as the action
+        self.assertIn("incentive-ci run tests/incentives --json incentive-ci.json", job)
+        self.assertNotIn("$CI_JOB_TOKEN", job)
+        with open(self.gl) as f:
+            self.assertIn("- local: .gitlab/incentive-ci.yml", f.read())
+        with open(os.path.join(self.root, "tests", "incentives", "test_incentives.py")) as f:
+            self.assertIn("(in CI: .gitlab/incentive-ci.yml)", f.read())
+        doc = self.yaml_or_skip(self.job)
+        if doc is not None:
+            j = doc["incentive-ci"]
+            self.assertEqual(j["image"], "python:3.12-slim")
+            self.assertEqual(j["script"][-1], "incentive-ci run tests/incentives --json incentive-ci.json")
+            self.assertEqual(j["artifacts"]["paths"], ["incentive-ci.json"])
+            self.assertEqual(self.yaml_or_skip(self.gl), {"include": [{"local": ".gitlab/incentive-ci.yml"}]})
+
+    def test_same_suite_as_github(self):
+        lay = init.detect(self.root)
+        gh = dict((p, c) for p, c, _ in init.plan(lay, "x", "github"))
+        gl = dict((p, c) for p, c, _ in init.plan(lay, "x", "gitlab"))
+        self.assertEqual(gh["tests/incentives/adapter.py"], gl["tests/incentives/adapter.py"])
+        strip = lambda t: t.replace(".gitlab/incentive-ci.yml", ".github/workflows/incentive-ci.yml")
+        self.assertEqual(gh["tests/incentives/test_incentives.py"], strip(gl["tests/incentives/test_incentives.py"]))
+
+    def test_existing_root_file_is_never_edited(self):
+        with open(self.gl, "w") as f:
+            f.write("stages: [test]\nunit:\n  script: [pytest]\n")
+        rc, out, _ = run_init(self.root, "--ci", "gitlab", "--force")
+        self.assertEqual(rc, 0)
+        with open(self.gl) as f:
+            self.assertEqual(f.read(), "stages: [test]\nunit:\n  script: [pytest]\n")     # untouched, even with --force
+        self.assertIn("already exists and was not changed", out)
+        self.assertIn("- local: .gitlab/incentive-ci.yml", out)
+        self.assertTrue(os.path.isfile(self.job))
+
+    def test_existing_root_that_includes_the_job_gets_no_hint(self):
+        with open(self.gl, "w") as f:
+            f.write("include:\n  - local: .gitlab/incentive-ci.yml\n  - local: other.yml\n")
+        rc, out, _ = run_init(self.root, "--ci", "gitlab")
+        self.assertEqual(rc, 0)
+        self.assertNotIn("already exists", out)
+
+    def test_existing_job_file_is_protected(self):
+        os.makedirs(os.path.dirname(self.job))
+        with open(self.job, "w") as f:
+            f.write("mine: {}\n")
+        rc, _, err = run_init(self.root, "--ci", "gitlab")
+        self.assertEqual(rc, 1)
+        self.assertIn(".gitlab/incentive-ci.yml", err)
+        self.assertFalse(os.path.exists(os.path.join(self.root, "tests", "incentives", "adapter.py")))
+
+    def test_unknown_ci_is_a_usage_error(self):
+        with self.assertRaises(SystemExit) as e, contextlib.redirect_stderr(io.StringIO()):
+            main(["init", self.root, "--ci", "jenkins"])
+        self.assertEqual(e.exception.code, 2)
+
+
 class TestGeneratedSuiteRuns(unittest.TestCase):
     """The generated suite runs the subnet's own code: lazy + flaky pass on a correct reward, and fail when the subnet's own reward
     pays every answer (a change to the subnet's file, not to the tests). With and without tests/__init__.py."""
