@@ -178,7 +178,7 @@ class TestWrite(unittest.TestCase):
         with open(self.wf) as f:
             wf = f.read()
         self.assertIn("uses: actions/checkout@v5", wf)
-        self.assertIn("uses: swiftbotlabs/incentive-ci@v0.2.0", wf)
+        self.assertIn("uses: swiftbotlabs/incentive-ci@v0.3.0", wf)
         self.assertIn("path: tests/incentives", wf)
         self.assertIn("on: push", wf)
 
