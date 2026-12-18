@@ -120,6 +120,9 @@ python examples/sn13/real/compare.py out/rows-port-unit.json out/rows-real-unit.
 SN13 pins torch 2.7.1 and pydantic 2.10.6; neither has wheels for Python 3.14, the interpreter we had, so we used the nearest versions
 that do (above). The scoring code uses neither beyond plain tensors and models.
 
+The adapter itself ships in the package (`incentive_ci/adapters/sn13_real.py`); `adapter_real.py` here re-exports it. To run the suite
+on SN13's code inside SN13's own CI instead, see `examples/sn13-in-repo/`.
+
 `tests/test_sn13_real_record.py` (runs in CI, port only) fails if the port ever stops reproducing the recorded results in `results/`.
 
 `results/`: `selfcheck.txt` (versions, import paths, the storage-isolation control, the 128 MB path), `rows-real-unit.json` /

@@ -1,0 +1,21 @@
+name: incentive-ci
+# Runs incentive_tests/ on this repository's own scoring code. A pull request whose scoring change lets cheating pay turns red.
+# No secrets, no write permissions; the subnet's code runs exactly as it does in its own unit tests.
+on:
+  pull_request:
+  push:
+    branches: [main, incentive-ci]
+permissions:
+  contents: read
+jobs:
+  incentives:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: swiftbotlabs/incentive-ci@v0.2.1
+        with:
+          path: incentive_tests
+          python-version: "3.12"
+          # the scoring code's own pins from requirements.txt (CPU build of torch); bittensor is stubbed, not installed
+          install: torch==2.7.1 pydantic==2.10.6 --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+          json: incentive-results.json
