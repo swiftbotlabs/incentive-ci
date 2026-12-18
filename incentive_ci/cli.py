@@ -92,7 +92,7 @@ def mutants(a) -> int:
             bad += 1
         rows.append((e, verdict, broke, fixes))
     lines = [f"# Mutation report: {a.path}", "",
-             "| entry | rule changed | where (SN13 source) | result | tests that failed |",
+             "| entry | rule changed | where (subnet source) | result | tests that failed |",
              "|---|---|---|---|---|"]
     for e, verdict, broke, fixes in rows:
         what = _short(broke) or "none"

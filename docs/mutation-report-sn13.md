@@ -1,6 +1,6 @@
 # Mutation report: examples/sn13
 
-| entry | rule changed | where (SN13 source) | result | tests that failed |
+| entry | rule changed | where (subnet source) | result | tests that failed |
 |---|---|---|---|---|
 | `sn13:no_p2p_cap` | P2P credit no longer capped at the miner's S3 + OnDemand score | rewards/miner_scorer.py L242 | caught | test_copying_gain_is_capped_by_own_service, test_pure_copying_never_pays_at_any_n (5 cases) |
 | `sn13:p2p_alone_counts` | P2P counts when a miner does no S3 or OnDemand work (cap applies only when service > 0) | rewards/miner_scorer.py L242 | caught | test_pure_copying_never_pays_at_any_n (5 cases) |

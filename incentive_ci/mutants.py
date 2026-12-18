@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional
 
 # modules that define entries, imported on demand: prefix -> module
-CATALOGUES = {"sn13": "incentive_ci.ports.sn13_mutants"}
+CATALOGUES = {"sn13": "incentive_ci.ports.sn13_mutants", "synth": "incentive_ci.ports.synth_mutants"}
 
 
 @dataclass

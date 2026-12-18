@@ -14,6 +14,7 @@ jobs:
       - run: pip install ".[examples]"
       - run: python -m unittest discover -s tests -v
       - run: incentive-ci run examples/sn13
+      - run: incentive-ci run examples/synth
       - run: examples/subnet_template/fetch.sh && incentive-ci run examples/subnet_template
   positive-control:
     # the same tests with the P2P cap removed must FAIL: proves the suite catches the commit that makes copying pay
@@ -28,20 +29,22 @@ jobs:
           # exit code must be exactly 1 (tests failed); 2-5 (collection error, usage error) would be a vacuous pass
           set +e
           incentive-ci run examples/sn13 --mutate sn13:no_p2p_cap; a=$?
+          incentive-ci run examples/synth --mutate synth:miss_fill_lowest; c=$?
           examples/subnet_template/fetch.sh
           incentive-ci run examples/subnet_template --mutate template:reward_always_one; b=$?
-          echo "sn13 mutation rc=$a, template mutation rc=$b"
-          [ "$a" = 1 ] && [ "$b" = 1 ] || { echo "a mutation was NOT caught"; exit 1; }
+          echo "sn13 mutation rc=$a, synth mutation rc=$c, template mutation rc=$b"
+          [ "$a" = 1 ] && [ "$b" = 1 ] && [ "$c" = 1 ] || { echo "a mutation was NOT caught"; exit 1; }
           echo "both mutations caught, as they must be"
   mutation-report:
-    # every SN13 rule mutation in the catalogue must be caught by some test (a survivor = a rule CI does not guard)
+    # every SN13 and Synth rule mutation in the catalogues must be caught by some test (a survivor = a rule CI does not guard)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: pip install .
+      - run: pip install ".[examples]"
       - run: incentive-ci mutants examples/sn13 --md mutation-report.md
+      - run: incentive-ci mutants examples/synth --md mutation-report-synth.md
       - if: always()
-        run: cat mutation-report.md >> "$GITHUB_STEP_SUMMARY" || true
+        run: cat mutation-report.md mutation-report-synth.md >> "$GITHUB_STEP_SUMMARY" || true

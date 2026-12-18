@@ -1,0 +1,21 @@
+name: incentive-ci
+# Runs incentive_tests/ on this repository's own scoring code. A pull request whose scoring change lets a cheap strategy pay turns red.
+# No secrets, no write permissions; the scoring code runs exactly as in the repository's own unit tests.
+on:
+  pull_request:
+  push:
+    branches: [main, incentive-ci]
+permissions:
+  contents: read
+jobs:
+  incentives:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: swiftbotlabs/incentive-ci@v0.2.1
+        with:
+          path: incentive_tests
+          python-version: "3.12"
+          # the scoring code's own pins from uv.lock; bittensor is stubbed, not installed
+          install: numpy==2.3.5 pandas==3.0.3 scipy==1.17.1 properscoring==0.1 pydantic==2.13.4 numba==0.63.1
+          json: incentive-results.json
