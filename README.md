@@ -12,6 +12,41 @@ Built for the 2026 Bittensor Global Hackathon (Developer Tools & Infrastructure)
 
 Who it is for, how a subnet adopts it and what it costs: [docs/go-to-market.md](docs/go-to-market.md).
 
+## Built during the hackathon, and what we reused
+
+**Disclosure.** Every line of code in this repository was written during the 2026 Bittensor Global Hackathon. Work started on
+1 December 2026 (first commit 14:52 UTC); no code of ours from before the hackathon is in it. The public history starts at `aeb2f6a`
+(5 December), which squashes the first four days of private commits into one. We reuse, without vendoring, three third-party projects
+and some ordinary libraries:
+
+| reused | version | how it is used | in this repo? |
+|---|---|---|---|
+| SN13 Data Universe (Macrocosmos, MIT) | commit `588031c` | read to write our port (`incentive_ci/ports/sn13.py`, every rule cites its file and line) and the mutation catalogue (one-line patches to its files); its scoring classes are also run unmodified from a separate checkout by `examples/sn13/real/` | no, only citations |
+| bittensor-subnet-template (Opentensor, MIT, archived) | commit `539b77c` | `examples/subnet_template/fetch.sh` clones it; import mode runs its reward code unmodified; our fork adds only our workflow and tests (branch `incentive-ci`) | no |
+| yuma-simulation (bactensor, MIT) | 0.1.1, source `2b976fd` | optional reference Yuma 3 for `tests/test_consensus_bridge.py` (skipped when not installed) | no |
+| pytest, numpy, torch | from PyPI | test runner; numpy for the template example; torch only for the bridge and the SN13 own-code run | no |
+
+The isolated sandbox that ran third-party scoring code (`examples/sn13/real/`) is our own general-purpose tooling from before the
+hackathon. It is not in this repository and is not part of what we ask judges to score.
+
+**Built during the hackathon** (all dates 2026, UTC; commits on `main` unless stated):
+
+| date | what | evidence |
+|---|---|---|
+| 1-5 Dec | The tool: pytest plugin, CLI and GitHub Action; adapter interface; offline `bittensor` stub; Yuma-lite consensus; SN13 port with file:line citations and 6 tests pinned to SN13's own published tests; honest, copier, sybil-split and inflater strategies; CI with a positive control (a broken rule must fail the suite) | `aeb2f6a`, `7153cb6` |
+| 5 Dec | Import mode: runs a subnet's own scoring code unmodified (subnet template, 48-line adapter) | `d13c857`, `80d767a` |
+| 5 Dec | Consensus bridge to yuma-simulation; it found two bugs in our Yuma-lite, both fixed (agreement now under 1e-6 per miner) | `d73a4aa` |
+| 10 Dec | Mutation catalogue and `incentive-ci mutants`: the first report caught 4 of 8 SN13 rule changes, four new tests brought it to 8 of 8; a CI job fails if any catalogued scoring change goes uncaught | `2cb14de`, `ed4ad9d`, `a1210a9`, `6919b9a`; CI run [48424126422](https://github.com/swiftbotlabs/incentive-ci/actions/runs/48424126422) |
+| 10 Dec | The Action running on a subnet repo: fork of the subnet template with the workflow, run green | [swiftbotlabs/bittensor-subnet-template](https://github.com/swiftbotlabs/bittensor-subnet-template), run [48448432470](https://github.com/swiftbotlabs/bittensor-subnet-template/actions/runs/48448432470) |
+| 10 Dec | Finding sent upstream to the SN13 maintainers | [macrocosm-os/data-universe#950](https://github.com/macrocosm-os/data-universe/issues/950) |
+| 12 Dec | SN13's own scoring code under the same suite (16 passed, 2 xfailed; 63 rows identical; raw weights within 8.2e-8); 9 of 9 one-line scoring changes to SN13's own files turn the suite red; the run found a rule our port lacked (128 MB bucket limit), now ported and tested | `cf53343` |
+| 12 Dec | Release `v0.2.0`; the fork pinned to it | `1642ad9`; CI run [48936042622](https://github.com/swiftbotlabs/incentive-ci/actions/runs/48936042622) (9 of 9), fork run [48936192012](https://github.com/swiftbotlabs/bittensor-subnet-template/actions/runs/48936192012) |
+| 12 Dec | `incentive-ci init`: adds the suite and workflow to a template-derived subnet in one command | `97dcc33`; CI run [48937710060](https://github.com/swiftbotlabs/incentive-ci/actions/runs/48937710060) |
+| 12 Dec | Go-to-market one-pager | `c804461` |
+| 14 Dec | `init --ci gitlab`: the same suite as a GitLab CI job | `1cefba5`; CI run [49247806522](https://github.com/swiftbotlabs/incentive-ci/actions/runs/49247806522) (9 of 9) |
+
+Not built yet: a run on a chain (localnet or testnet), a second live subnet, and pull requests to other subnets. See "Status".
+
 ## Run it (one command)
 
 ```
@@ -275,9 +310,10 @@ The CI job requires exit code exactly 1 for each mutation run, so a collection o
   nothing about rules the suite does not exercise.
 
 ## Status
-Working prototype. Done since checkpoint 1: import mode (subnet template), consensus bridge to yuma-simulation, the mutation report,
-the SN13 suite and mutations on SN13's own code (one port gap found and fixed). Next: a localnet comparison, mutation catalogues for
-the template and a second real subnet.
+Working prototype, `v0.2.0`. Everything listed in "Built during the hackathon" above is done and in CI. Next, before the final
+submission (12 January 2027): a run on a chain (testnet or localnet) comparing chain incentive with this tool's prediction; a second
+live subnet run on its own scoring code; `init`-generated pull requests to subnets built on the template; a new release with every
+number above re-run at that commit. Each will be added to the table above only once it is done.
 
 ## Credits
 SN13 Data Universe by Macrocosmos (MIT), read for the port and not vendored; its scoring code is executed only by `examples/sn13/real/`,
