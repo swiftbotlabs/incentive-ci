@@ -407,8 +407,8 @@ team has adopted the kit yet.
 
 ## Status
 Working prototype, `v0.3.0`. Everything listed in "Built during the hackathon" above is done and in CI. Next, before the final
-submission (12 January 2027): a run on a chain (testnet or localnet) comparing chain incentive with this tool's prediction, and
-`init`-generated pull requests to subnets built on the template. Each will be added to the table above only once it is done.
+submission (19 January 2027): a run on a chain (testnet or localnet) comparing chain incentive with this tool's prediction, and a first
+outside team running the check on its own repository (we open a pull request only where a team asks for it). Each will be added to the table above only once it is done.
 
 ## Credits
 SN13 Data Universe by Macrocosmos (MIT), read for the port and not vendored; its scoring code is executed only by `examples/sn13/real/`,
