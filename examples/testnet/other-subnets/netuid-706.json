@@ -1,0 +1,178 @@
+{
+ "network": "https://test.finney.opentensor.ai",
+ "netuid": 706,
+ "block": 8722504,
+ "input_block": 8722503,
+ "uids": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7
+ ],
+ "hotkeys": [
+  "4849556f47dd919aceed4b3fbbf110295a500b26bf34add442cc24bcb7853233",
+  "948cb3526b80e6ae747fa68b225fc5db2e714770aac65f10537dc592bbd91e7e",
+  "6cddfff1f18b72c4c8a492c993ca6555f7f3de23aeae55a42a13aedbb608be18",
+  "1c1c72abeeca04983f0a5c3b521c2e41831589b1d8ca5c6081caf16d4868235e",
+  "ce4f38fe6600b125d7d32ba0932c391ecc6a3c8d6d6ebce486a0626a1e52c55f",
+  "9a9c3eef27bed1bf31b27c29e566ada11a82a11b8a110685592e52b4d529f153",
+  "f4081f0caad99eb98177192dda6c56cab7ad084b1d0c922d9059885dcab7a774",
+  "3e0d1c18648c5c160501dec6e9debc2f6a60f072b2754cd259b5b2fce5d77f5c"
+ ],
+ "S": [
+  49403.155747661345,
+  5.312033457282,
+  0.0,
+  512.199908973,
+  230.450625348,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "alpha_stake": [
+  42058.283981248,
+  0.0,
+  0.0,
+  512.199908973,
+  230.450625348,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "tao_stake": [
+  408048.431467408,
+  295.112969849,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "tao_weight": 0.018,
+ "stake_threshold": 0,
+ "validator_permit": [
+  true,
+  true,
+  false,
+  true,
+  true,
+  false,
+  false,
+  false
+ ],
+ "active": [
+  true,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false
+ ],
+ "last_update": [
+  8722340,
+  8650681,
+  8662400,
+  8663503,
+  8666965,
+  8669168,
+  8669175,
+  8713043
+ ],
+ "registered_at": [
+  8647970,
+  8650681,
+  8662400,
+  8663503,
+  8666965,
+  8669168,
+  8669175,
+  8713043
+ ],
+ "owner_uid": 0,
+ "tempo": 360,
+ "kappa": 32767,
+ "commit_reveal": null,
+ "childkeys": true,
+ "last_step": 8722504,
+ "weights": [
+  [
+   0,
+   [
+    [
+     0,
+     65535
+    ],
+    [
+     3,
+     1337
+    ]
+   ]
+  ],
+  [
+   1,
+   []
+  ],
+  [
+   2,
+   []
+  ],
+  [
+   3,
+   []
+  ],
+  [
+   4,
+   []
+  ],
+  [
+   5,
+   []
+  ],
+  [
+   6,
+   []
+  ],
+  [
+   7,
+   []
+  ]
+ ],
+ "incentive_u16": [
+  64224,
+  0,
+  0,
+  1310,
+  0,
+  0,
+  0,
+  0
+ ],
+ "consensus_u16": [
+  64224,
+  0,
+  0,
+  1310,
+  0,
+  0,
+  0,
+  0
+ ],
+ "dividends_u16": [
+  65535,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0
+ ],
+ "names": {}
+}

@@ -46,5 +46,5 @@ The library and the Action stay MIT-licensed and pinned by release. If teams wan
 maintaining its adapter and its list of rule mutations, and reviewing scoring changes before they ship.
 
 ## Where we are today
-Two live subnets are covered on their own code. **No outside team uses it yet**: the demo repository is our own fork, issue #950 has no reply, and
-nothing has run on a chain. The next milestone is one outside team running the check on its own repository.
+Two live subnets are covered on their own code. **No outside team uses it yet**: the demo repository is our own fork and issue #950 has no reply.
+On the Bittensor testnet, the chain paid our own test subnet's miners the split the tool computes. The next milestone is one outside team running the check on its own repository.

@@ -9,3 +9,4 @@ __pycache__/
 build/
 dist/
 examples/subnet_template/.src
+!examples/testnet/**/*.json

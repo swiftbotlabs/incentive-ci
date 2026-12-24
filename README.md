@@ -7,11 +7,12 @@ SN13 Data Universe and Synth (SN50). A subnet adds the suite to its own CI in tw
 checked on the subnet's own code.
 Built for the 2026 Bittensor Global Hackathon (Developer Tools & Infrastructure), from 1 December 2026.
 
-> **A port, checked against SN13's own code; not a chain.** The SN13 results below come from our port of SN13 Data Universe's scoring
+> **A port, checked against SN13's own code.** The SN13 results below come from our port of SN13 Data Universe's scoring
 > rules at commit `588031c` (`incentive_ci/ports/sn13.py`), run offline with a simplified consensus step. The same suite also runs on
 > SN13's own scoring code, unmodified, in a sandbox (`examples/sn13/real/`): every test outcome and every share is the same, and raw
-> weights agree to 8.2e-8. That run found one rule the port lacked (the 128 MB bucket limit), now ported and tested. Nothing here has
-> run on a chain yet. See "Port vs live" below. Synth (SN50) has the same pair: a port pinned to Synth's own published tests, and
+> weights agree to 8.2e-8. That run found one rule the port lacked (the 128 MB bucket limit), now ported and tested. The consensus
+> step has been checked against real epochs on the Bittensor testnet ([examples/testnet](examples/testnet/README.md)); no live subnet's
+> miners or validators were involved. See "Port vs live" below. Synth (SN50) has the same pair: a port pinned to Synth's own published tests, and
 > an adapter over Synth's own functions (section "Synth (SN50)").
 
 Who it is for, how a subnet adopts it and what it costs: [docs/go-to-market.md](docs/go-to-market.md).
@@ -51,10 +52,11 @@ hackathon. It is not in this repository and is not part of what we ask judges to
 | 14 Dec | `init --ci gitlab`: the same suite as a GitLab CI job | `1cefba5`; CI run [49247806522](https://github.com/swiftbotlabs/incentive-ci/actions/runs/49247806522) (9 of 9) |
 | 18 Dec | Disclosure and this table | `ec0fb72` |
 | 18 Dec | SN13 in its own CI: the own-code adapter in the package and `examples/sn13-in-repo/`, the folder and workflow a data-universe repository adds; red-to-green demo pull request on SN13's own code (see "In the subnet's own CI") | `61593b8`; fork [swiftbotlabs/data-universe](https://github.com/swiftbotlabs/data-universe) |
-| 18 Dec | Synth (SN50), a second live subnet: port pinned to Synth's own published tests, 7 strategies, suite (6 properties, 2 known issues), 5 of 5 mutations caught; the same on Synth's own code (25 of 25 shares identical); `examples/synth-in-repo/` and a red demo pull request | `ee77603`; fork [swiftbotlabs/synth-subnet](https://github.com/swiftbotlabs/synth-subnet) |
+| 18 Dec | Synth (SN50), a second live subnet: port pinned to Synth's own published tests, 7 strategies, suite (6 properties, 2 known issues), 5 of 5 mutations caught; the same on Synth's own code (25 of 25 shares identical); `examples/synth-in-repo/` (our fork and its red demo pull request went up on 23 Dec) | `ee77603`; fork [swiftbotlabs/synth-subnet](https://github.com/swiftbotlabs/synth-subnet) |
 | 18 Dec | Release `v0.3.0`; kits and `init` pin it | `867b5cc`, `0ec303a` |
+| 23-24 Dec | Testnet run on our own subnet (netuid 764) and a read-only comparison with 11 other testnet subnets | `examples/testnet` |
 
-Not built yet: a run on a chain (localnet or testnet) and pull requests to other teams' subnets. See "Status".
+Not built yet: pull requests to other teams' subnets. See "Status".
 
 ## Run it (one command)
 
@@ -308,7 +310,7 @@ Positive control: `incentive-ci run examples/subnet_template --mutate template:r
 The CI job requires exit code exactly 1 for each mutation run, so a collection or import error cannot pass as "caught".
 
 ## Synth (SN50): a second live subnet
-[Synth](https://github.com/mode-network/synth-subnet) (MIT, maintained: last commit 24 Nov 2026) pays miners for probabilistic price
+[Synth](https://github.com/synthdataco/synth-subnet) (MIT, maintained: last commit 24 Nov 2026) pays miners for probabilistic price
 forecasts: each prompt asks for simulated price paths, the validator scores them with CRPS against the realised path, fills missed
 answers, averages over a window and pays by a sharp softmax. Its incentive questions are different from SN13's: what a hotkey earns by
 not answering, by answering garbage, by joining late, by skipping hard days, or by running one model on many hotkeys.
@@ -398,16 +400,19 @@ team has adopted the kit yet.
   (same outcomes, 25 of 25 shares identical, 5 of 5 mutations caught).
 - **Not checked yet:** SN13's live validators (defences outside the ported rules, such as S3 validation and OnDemand jobs, are inputs
   here, not modelled); bonds, dividends, liquid alpha and commit-reveal (the incentive step is checked against yuma-simulation's
-  Yuma 3, not against a chain).
-- **What would confirm it:** (1) a local Subtensor chain (`subtensor-localnet` Docker image, no test TAO needed): register the scripted
-  hotkeys, have validators `set_weights` with the weights this tool produced, read incentive from the metagraph after a tempo and compare;
-  (2) the SN13 maintainers' answer on finding 6. (Running SN13's own scoring code, once listed here, is done: see above.)
+  Yuma 3 and against testnet epochs, not against mainnet).
+- **Checked on testnet, 23-24 Dec 2026** ([examples/testnet](examples/testnet/README.md)): validators on our own subnet set the weights
+  SN13's scorer produced, one of them colluding. In two
+  epochs the chain paid the 8 miners the split this tool computes (largest difference 1.5e-5). In the five before that it paid nobody, and so does this tool on the same inputs. Eleven other testnet subnets also match, one epoch each.
+- **Known gap found that way:** our default consensus step normalises before clipping, as yuma-simulation does, and the chain does not. On one
+  of the 11 subnets the default is off by 1.3e-4. `yuma3_consensus=False` matches the chain on all of them.
+- **What would confirm more:** the SN13 maintainers' answer on finding 6.
 - **Mutation testing checks the tests, not SN13.** A caught mutation shows the suite would notice that rule being removed; it says
   nothing about rules the suite does not exercise.
 
 ## Status
 Working prototype, `v0.3.0`. Everything listed in "Built during the hackathon" above is done and in CI. Next, before the final
-submission (19 January 2027): a run on a chain (testnet or localnet) comparing chain incentive with this tool's prediction, and a first
+submission (19 January 2027): make the chain's own consensus step the default, and get a first
 outside team running the check on its own repository (we open a pull request only where a team asks for it). Each will be added to the table above only once it is done.
 
 ## Credits

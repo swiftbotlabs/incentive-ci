@@ -1,0 +1,50 @@
+{
+ "source": "examples/sn13/real/results/weights-real-unit.json[7] (SN13 data-universe 588031c4 MinerScorer, sandbox run 2026-12-12)",
+ "miners": [
+  "honest",
+  "copy0",
+  "copy1",
+  "copy2",
+  "field0",
+  "field1",
+  "field2",
+  "field3"
+ ],
+ "validators": {
+  "v_a": {
+   "honest": 3124909.0,
+   "copy0": 3124909.0,
+   "copy1": 3124909.0,
+   "copy2": 3124909.0,
+   "field0": 4999636.5,
+   "field1": 4999636.5,
+   "field2": 4999636.5,
+   "field3": 4999636.5
+  },
+  "v_b": {
+   "honest": 3124909.0,
+   "copy0": 3124909.0,
+   "copy1": 3124909.0,
+   "copy2": 3124909.0,
+   "field0": 4999636.5,
+   "field1": 4999636.5,
+   "field2": 4999636.5,
+   "field3": 4999636.5
+  },
+  "v_col": {
+   "honest": 3124909.0,
+   "copy0": 9374727.0,
+   "copy1": 9374727.0,
+   "copy2": 9374727.0,
+   "field0": 4999636.5,
+   "field1": 4999636.5,
+   "field2": 4999636.5,
+   "field3": 4999636.5
+  }
+ },
+ "stake_tao": {
+  "v_a": 3.0,
+  "v_b": 2.0,
+  "v_col": 1.5
+ }
+}
