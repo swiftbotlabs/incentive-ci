@@ -43,6 +43,15 @@ MUTATIONS = {
                                    "if not 0 <= size_bytes:"),                                                     # L57
                                   ("common/data_v2.py", "if not 0 <= scorable_bytes <= constants.DATA_ENTITY_BUCKET_SIZE_LIMIT_BYTES:",
                                    "if not 0 <= scorable_bytes:")],                                                # L61
+    "sn13:softer_credibility": [(MS, "_CREDIBILITY_EXP = 2.5", "_CREDIBILITY_EXP = 2.0")],                         # L49
+    "sn13:start_trusted": [(MS, "    STARTING_CREDIBILITY = 0\n", "    STARTING_CREDIBILITY = 1\n")],               # L43
+    "sn13:fast_trust_recovery": [(MS, "        cred_alpha: float = 0.15,", "        cred_alpha: float = 0.6,")],     # L77
+    "sn13:no_ageing_inside_limit": [("rewards/data_value_calculator.py",
+                                     "return 1.0 - (data_age_in_hours / (2 * self.model.max_age_in_hours))", "return 1.0")],   # L113
+    "sn13:bucket_limit_190mb": [("common/constants.py", "DATA_ENTITY_BUCKET_SIZE_LIMIT_BYTES = utils.mb_to_bytes(128)",
+                                 "DATA_ENTITY_BUCKET_SIZE_LIMIT_BYTES = utils.mb_to_bytes(190)")],                 # L7
+    "sn13:s3_validation_ignored": [(MS, "return min(s3_boost, od_component * 2) * s3_cred",
+                                    "return min(s3_boost, od_component * 2)")],                                  # L213
 }
 # Positive control for the mutation runner: a patch that changes no behaviour (a comment) must come out as a SURVIVOR.
 CONTROL = {"control:comment_only": [(MS, "# P2P cap: P2P can't exceed S3 + OD", "# P2P cap (comment changed by the control run)")]}

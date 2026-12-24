@@ -36,6 +36,9 @@ MUTATIONS = {
                                "    uncapped = score_values[(score_values != -1)]")],                                     # L464
     "synth:no_new_miner_backfill": [(MA, "new_miner_ids = miner_first[miner_first > global_min].index",
                                      "new_miner_ids = miner_first[miner_first < global_min].index")],                     # L68
+    "synth:miss_fill_p75": [(R, "        uncapped if uncapped.size else score_values[score_values != -1], 95\n",
+                             "        uncapped if uncapped.size else score_values[score_values != -1], 75\n")],             # L466
+    "synth:outlier_cap_50x": [(R, "OUTLIER_SCORE_MEDIAN_MULTIPLE = 10.0", "OUTLIER_SCORE_MEDIAN_MULTIPLE = 50.0")],       # L418
     "synth:proposal_miss_scored_as_worst": [(R, "    filled_scores = np.where(score_values == -1, percentile95, score_values)",
                                              "    filled_scores = np.where(score_values == -1, np.max(uncapped if uncapped.size "
                                              "else score_values[score_values != -1]), score_values)")],               # L470
@@ -57,6 +60,9 @@ def _adapter(a):
     if a.adapter == "port":
         from incentive_ci.adapters.synth import Synth
         return Synth()
+    if a.history:
+        from examples.synth.real.history import SynthHistory, load_history
+        return SynthHistory(load_history(a.synth))
     from incentive_ci.adapters.synth_real import SynthReal, load_synth
     return SynthReal(load_synth(a.synth))
 
@@ -230,6 +236,7 @@ def main(argv=None) -> int:
     ap.add_argument("--site", default="", help="extra site-packages dir with numpy, pandas, properscoring, pydantic, pytest")
     ap.add_argument("--adapter", choices=("real", "port"), default="real")
     ap.add_argument("--tag", default="")
+    ap.add_argument("--history", action="store_true", help="--synth is an older commit: use the adapter in history.py (suite only)")
     ap.add_argument("cmd", choices=("suite", "mutants", "selfcheck"))
     ap.add_argument("--out", default="")
     a = ap.parse_args(argv)

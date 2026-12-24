@@ -23,7 +23,7 @@ import datetime as dt
 import os
 import sys
 import types
-from typing import Dict, List
+from typing import Dict, List, Tuple
 
 import numpy as np
 
@@ -50,7 +50,7 @@ def _stubs() -> Dict[str, types.ModuleType]:
     return {m.__name__: m for m in (log, db, mdh, pdp)}
 
 
-def load_synth(path: str) -> types.SimpleNamespace:
+def import_scoring(path: str) -> Tuple[str, Dict[str, types.ModuleType]]:
     """Import Synth's scoring modules from `path`, with `bittensor` and the four infrastructure modules stubbed. Fails if any scoring
     module comes from anywhere else."""
     root = os.path.realpath(path)
@@ -71,6 +71,12 @@ def load_synth(path: str) -> types.SimpleNamespace:
         f = os.path.realpath(getattr(m, "__file__", "") or "")
         if not f.startswith(root + os.sep):
             raise RuntimeError(f"{name} was imported from {f}, not from the Synth checkout {root}")
+    return root, mods
+
+
+def load_synth(path: str) -> types.SimpleNamespace:
+    """Synth's scoring functions from `path`, as they are named at SYNTH_COMMIT (older commits: examples/synth/real/history.py)."""
+    root, mods = import_scoring(path)
     cc = mods["synth.validator.competition_config"]
     return types.SimpleNamespace(
         root=root, total_score=mods["synth.validator.crps_calculation"].calculate_total_score_for_miner,

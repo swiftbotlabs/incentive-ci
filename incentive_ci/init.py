@@ -6,8 +6,8 @@ to), reads the scoring entry points and config defaults from the source (with `a
   tests/incentives/adapter.py          import-mode adapter: the subnet's own get_rewards() and update_scores() run, unmodified
   tests/incentives/test_incentives.py  starter suite: lazy, flaky, relay, identical-honest spread
   tests/incentives/__init__.py         (only if missing)
-  .github/workflows/incentive-ci.yml   on push: checkout + the Incentive CI action on tests/incentives       (--ci github, default)
-  .gitlab/incentive-ci.yml             on push: a GitLab CI job running the same tests                     (--ci gitlab)
+  .github/workflows/incentive-ci.yml   on every pull request and on push to main/master: the Incentive CI action (--ci github, default)
+  .gitlab/incentive-ci.yml             on merge requests and the default branch: a job running the same tests (--ci gitlab)
   .gitlab-ci.yml                       (--ci gitlab, only if missing) includes .gitlab/incentive-ci.yml; an existing one is never
                                        touched: init prints the two `include:` lines to add to it
 
@@ -22,7 +22,7 @@ import sys
 from dataclasses import dataclass, field
 from typing import List, Optional, Tuple
 
-ACTION = "swiftbotlabs/incentive-ci@v0.3.0"
+ACTION = "swiftbotlabs/incentive-ci@v0.4.0"
 TESTS_DIR = "tests/incentives"
 WORKFLOW = ".github/workflows/incentive-ci.yml"
 GITLAB_JOB = ".gitlab/incentive-ci.yml"
@@ -418,9 +418,12 @@ def test_identical_miners_get_similar_shares(incentive, validators):
 
 def render_workflow(lay: Layout, version: str) -> str:
     return f'''name: incentive-ci
-# Written by `incentive-ci init` (incentive-ci {version}). Push only: runs this repository's incentive tests ({TESTS_DIR}).
-# No secrets, no schedule, read-only token.
-on: push
+# Written by `incentive-ci init` (incentive-ci {version}). Runs this repository's incentive tests ({TESTS_DIR}) on every
+# pull request, also one from a fork, and on push to the main branch. No secrets, no schedule, read-only token.
+on:
+  pull_request:
+  push:
+    branches: [main, master]
 permissions:
   contents: read
 jobs:
@@ -437,12 +440,13 @@ jobs:
 
 def render_gitlab_job(lay: Layout, version: str) -> str:
     tag = ACTION.rsplit("@", 1)[1]
-    return f'''# Written by `incentive-ci init --ci gitlab` (incentive-ci {version}). Push pipelines only: runs this repository's incentive
-# tests ({TESTS_DIR}). No secrets or variables used, no schedule. Included from .gitlab-ci.yml.
+    return f'''# Written by `incentive-ci init --ci gitlab` (incentive-ci {version}). Runs this repository's incentive tests
+# ({TESTS_DIR}) on every merge request and on the default branch. No secrets or variables used, no schedule. Included from .gitlab-ci.yml.
 incentive-ci:
   image: python:3.12-slim
   rules:
-    - if: $CI_PIPELINE_SOURCE == "push"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   script:
     - pip install --no-cache-dir "{SOURCE_TARBALL.format(tag=tag)}"
     - pip install --no-cache-dir numpy   # plus whatever your reward code imports, e.g. "numpy torch" or "-r requirements.txt"

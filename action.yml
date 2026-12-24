@@ -1,5 +1,5 @@
 name: Incentive CI
-description: Run a Bittensor subnet's incentive tests on every push and fail the commit that makes cheating pay.
+description: Run a Bittensor subnet's incentive tests on every pull request and fail the one that makes a tested cheat pay.
 branding:
   icon: shield
   color: blue

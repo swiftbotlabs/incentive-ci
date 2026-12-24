@@ -79,6 +79,40 @@ def _no_bucket_size_limit():
     sn13.index_ok = lambda index: True
 
 
+@register("sn13:softer_credibility", "a weaker penalty for failed spot checks (exponent 2.5 -> 2.0)", "rewards/miner_scorer.py L49")
+def _softer_credibility():
+    sn13.CREDIBILITY_EXP = 2.0
+
+
+@register("sn13:start_trusted", "a new hotkey starts with full credibility (STARTING_CREDIBILITY 0 -> 1)", "rewards/miner_scorer.py L43")
+def _start_trusted():
+    orig = sn13.Miner
+    sn13.Miner = lambda **kw: orig(**{"credibility": 1.0, **kw})
+
+
+@register("sn13:fast_trust_recovery", "credibility follows the last few rounds only (cred_alpha 0.15 -> 0.6)", "rewards/miner_scorer.py L77")
+def _fast_trust_recovery():
+    orig = _orig["update_credibility"]
+    sn13.update_credibility = lambda m, validation: orig(m, validation, 0.6)
+
+
+@register("sn13:no_ageing_inside_limit", "data keeps full value until day 30 (no straight-line fall to one half)",
+          "rewards/data_value_calculator.py L113")
+def _no_ageing_inside_limit():
+    orig = _orig["age_scalar"]
+    sn13.age_scalar = lambda *a, **kw: 1.0 if orig(*a, **kw) > 0 else 0.0
+
+
+@register("sn13:bucket_limit_190mb", "the limit for one listed bucket raised from 128 to 190 MB", "common/constants.py L7")
+def _bucket_limit_190mb():
+    sn13.index_ok = lambda index: all(0 <= size <= 190 * 1024 * 1024 for size in index.values())
+
+
+@register("sn13:s3_validation_ignored", "S3 credit no longer scaled by the miner's S3 credibility", "rewards/miner_scorer.py L213")
+def _s3_validation_ignored():
+    sn13.s3_component = lambda s3_boost, s3_cred, od_component: min(s3_boost, od_component * 2) if od_component > 0 else 0.0
+
+
 @register("sn13:proposal_unserviced_not_counted",
           "PROPOSAL: listings of hotkeys with no S3 or OnDemand work are left out of each bucket's total (they earn 0 anyway)",
           "storage/validator/sqlite_memory_validator_storage.py L257-282 (the SUM over miners)", kind="proposal")

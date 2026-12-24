@@ -117,7 +117,7 @@ def prompt_scores(values: Sequence[float]) -> Tuple[Optional[np.ndarray], float,
     return _prompt_scores(values)
 
 
-def _prompt_scores(values, cap_outliers=True, p95_of_uncapped=True, fill="p95"):
+def _prompt_scores(values, cap_outliers=True, p95_of_uncapped=True, fill="p95", percentile=95):
     """The keyword arguments exist for the mutation catalogue (ports/synth_mutants.py); Synth's rule is the default."""
     v = np.asarray(values, dtype=float)
     if np.all(v == -1):
@@ -130,7 +130,7 @@ def _prompt_scores(values, cap_outliers=True, p95_of_uncapped=True, fill="p95"):
         capped = v > cap
         v = np.minimum(v, cap)
     uncapped = v[(v != -1) & ~capped] if p95_of_uncapped else v[v != -1]    # L464
-    p95 = np.percentile(uncapped if uncapped.size else v[v != -1], 95)      # L465-467
+    p95 = np.percentile(uncapped if uncapped.size else v[v != -1], percentile)      # L465-467
     fill_value = {"p95": p95, "lowest": np.min(v[v != -1]), "worst": np.max(uncapped if uncapped.size else v[v != -1])}[fill]
     filled = np.where(v == -1, fill_value, v)                               # L470
     low = np.min(filled)

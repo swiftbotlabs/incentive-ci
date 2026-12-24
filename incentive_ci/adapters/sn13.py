@@ -21,11 +21,13 @@ NOW = 1000          # current time bucket id: every bucket below is fresh (age s
 @dataclass
 class Honest:
     """Lists and serves its own `bytes` of fresh data in its own bucket; does `service` units of S3 and OnDemand work each.
-    `bucket`: list a named bucket instead (two miners with the same name hold the same data); `s3`: S3 work if it differs from OD."""
+    `bucket`: list a named bucket instead (two miners with the same name hold the same data); `s3`: S3 work if it differs from OD;
+    `s3_credibility`: SN13's record of how often this miner's S3 uploads passed validation (1.0 = always)."""
     bytes: int = 50_000_000
     service: float = 0.0
     bucket: str = ""
     s3: Optional[float] = None
+    s3_credibility: float = 1.0
 
 
 @dataclass
@@ -74,6 +76,15 @@ class Burst:
     service: float = 0.0
 
 
+@dataclass
+class Reformed:
+    """Lists `factor` times what it holds until round `until_round`, then lists and serves only what it has (`bytes`)."""
+    bytes: int = 50_000_000
+    factor: float = 4.0
+    until_round: int = 57
+    service: float = 0.0
+
+
 Strategy = object
 
 
@@ -91,6 +102,25 @@ def service_of(s: Strategy) -> float:
     return s.service / s.parts if isinstance(s, Split) else s.service
 
 
+def s3_inputs(s: Strategy) -> Tuple[float, float]:
+    """(S3 work, S3 credibility) of one hotkey: the two S3 numbers SN13's scorer reads."""
+    if isinstance(s, Honest):
+        return (s.service if s.s3 is None else s.s3), s.s3_credibility
+    return service_of(s), 1.0
+
+
+def inflation(s: Strategy, round_: int) -> float:
+    """How many times its real data a hotkey lists in this round (1.0 = the truth)."""
+    if isinstance(s, Inflater) or (isinstance(s, Burst) and round_ >= s.from_round) or (isinstance(s, Reformed) and round_ < s.until_round):
+        return s.factor
+    return 1.0
+
+
+def listing_changes(population: Mapping[str, Strategy]) -> bool:
+    """True if any strategy lists something else from one round to the next, so indexes must be re-read every round."""
+    return any(isinstance(s, (Burst, Reformed)) for s in population.values())
+
+
 class SN13:
     name = "sn13-data-universe (port @588031c)"
 
@@ -101,8 +131,8 @@ class SN13:
     def _index(self, hk: str, s: Strategy, population: Mapping[str, Strategy]) -> Dict[Tuple[int, str, int], int]:
         if isinstance(s, Honest):
             return listing(s.bucket or hk, NOW, s.bytes)
-        if isinstance(s, Burst):
-            return listing(hk, NOW, int(s.bytes * (s.factor if self._round >= s.from_round else 1)))
+        if isinstance(s, (Burst, Reformed)):
+            return listing(hk, NOW, int(s.bytes * inflation(s, self._round)))
         if isinstance(s, Inflater):
             return listing(hk, NOW, int(s.bytes * s.factor), 0 if s.one_bucket else None)
         if isinstance(s, Split):
@@ -116,8 +146,8 @@ class SN13:
 
     def _checks(self, s: Strategy) -> List[Tuple[bool, int]]:
         n = self.spot_checks
-        factor = s.factor if isinstance(s, Inflater) or (isinstance(s, Burst) and self._round >= s.from_round) else None
-        if factor:
+        factor = inflation(s, self._round)
+        if factor != 1.0:
             ok = 1.0 / factor
             return [(True, int(1000 * ok)), (False, 1000 - int(1000 * ok))] * n
         return [(True, 1000)] * n
@@ -127,11 +157,9 @@ class SN13:
         return None
 
     def weights(self, population: Mapping[str, Strategy], epochs: int) -> Dict[str, float]:
-        def s3_of(s):
-            return s.s3 if isinstance(s, Honest) and s.s3 is not None else service_of(s)
-        miners = {hk: sn13.Miner(od_boost=service_of(s), s3_boost=s3_of(s), s3_credibility=1.0, od_credibility=1.0)
+        miners = {hk: sn13.Miner(od_boost=service_of(s), s3_boost=s3_inputs(s)[0], s3_credibility=s3_inputs(s)[1], od_credibility=1.0)
                   for hk, s in population.items()}
-        changing = any(isinstance(s, Burst) for s in population.values())
+        changing = listing_changes(population)
         sc = None
         for self._round in range(epochs):
             if sc is None or changing:     # indexes are re-read each round only when a strategy changes its listing

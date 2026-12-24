@@ -31,9 +31,9 @@ blocks without an update the owner stopped counting, and the next epoch paid. We
 One epoch each, read only, on weights other people set: all 11 agree with the chain to within 3/65535 per miner. In 8 of them only one distinct
 weight list counted, so only three (504, 611, 692) test validators that disagree.
 
-**One of them shows a fault in our default.** `yuma_lite` normalises the consensus vector before clipping, as yuma-simulation's Yuma 3 does. The
-chain does not. On netuid 504 the default is off by 1.3e-4; with `yuma3_consensus=False` it is within 1.5e-5. The table above uses the second form.
-Our own subnet cannot tell the two apart: there both are within tolerance.
+**One of them showed a fault in our default.** Until v0.4.0 `yuma_lite` normalised the consensus vector before clipping, as yuma-simulation's
+Yuma 3 does. The chain does not. On netuid 504 that form is off by 1.3e-4; the plain median is within 1.5e-5. The plain median is now the
+default, and the tables above use it. Our own subnet cannot tell the two apart: there both are within tolerance.
 
 ## Reproduce
 ```bash

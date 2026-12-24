@@ -178,9 +178,9 @@ class TestWrite(unittest.TestCase):
         with open(self.wf) as f:
             wf = f.read()
         self.assertIn("uses: actions/checkout@v5", wf)
-        self.assertIn("uses: swiftbotlabs/incentive-ci@v0.3.0", wf)
+        self.assertIn("uses: swiftbotlabs/incentive-ci@v0.4.0", wf)
         self.assertIn("path: tests/incentives", wf)
-        self.assertIn("on: push", wf)
+        self.assertIn("on:\n  pull_request:\n  push:\n    branches: [main, master]\n", wf)
 
     def test_refuses_to_overwrite_then_force_replaces(self):
         self.assertEqual(run_init(self.root)[0], 0)
@@ -251,7 +251,8 @@ class TestGitLab(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.root, ".github")))           # no GitHub workflow with --ci gitlab
         with open(self.job) as f:
             job = f.read()
-        self.assertIn('if: $CI_PIPELINE_SOURCE == "push"', job)
+        self.assertIn('if: $CI_PIPELINE_SOURCE == "merge_request_event"', job)
+        self.assertIn("if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH", job)
         self.assertIn("incentive-ci/archive/refs/tags/" + init.ACTION.rsplit("@", 1)[1] + ".tar.gz", job)   # same tag as the action
         self.assertIn("incentive-ci run tests/incentives --json incentive-ci.json", job)
         self.assertNotIn("$CI_JOB_TOKEN", job)

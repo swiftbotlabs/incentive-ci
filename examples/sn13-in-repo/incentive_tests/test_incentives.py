@@ -2,15 +2,17 @@
 
 Added by Incentive CI (https://github.com/swiftbotlabs/incentive-ci). The workflow .github/workflows/incentive-ci.yml runs them on every
 pull request: a change to the scoring code that lets a cheating strategy (data copying, sybil splits, index inflation, stale or
-oversize data) out-earn what these tests allow turns the check red. Locally: pip install incentive-ci torch pydantic, then
-incentive-ci run incentive_tests. Only `bittensor` is replaced (an offline stub: no wallet, chain or network) and the clock is fixed.
+oversize data) out-earn what these tests allow turns the check red. Locally:
+  pip install "incentive-ci @ git+https://github.com/swiftbotlabs/incentive-ci@v0.4.0" torch pydantic
+  incentive-ci run incentive_tests
+Only `bittensor` is replaced (an offline stub: no wallet, chain or network) and the clock is fixed.
 """
 import os
 
 import pytest
 
 from incentive_ci.adapters.sn13_real import RealSN13, load_sn13
-from incentive_ci.adapters.sn13 import Burst, Copier, Honest, Inflater, Split, Stale, field, service_units
+from incentive_ci.adapters.sn13 import Burst, Copier, Honest, Inflater, Reformed, Split, Stale, field, service_units
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # the repository root
 S = 50_000_000
@@ -60,10 +62,33 @@ def test_copying_does_not_beat_honest_data(incentive):
 
 
 def test_index_inflater_loses(incentive):
-    """Listing 4x what you hold: spot checks pass 1 in 4 by bytes, credibility falls, and it earns less than an honest miner."""
+    """Listing 4x what you hold: spot checks pass 1 in 4 by bytes, credibility falls, and after 60 rounds it earns under 0.6 of an
+    honest miner (0.56 today). The 0.6 also guards sn13:softer_credibility, a weaker penalty that would still leave it behind."""
     pop, groups = population(inflater=4.0)
     r = incentive.simulate(SN, pop, groups, label="inflater 4x")
-    assert r.per_hotkey("inflater") < r.per_hotkey("honest")
+    assert r.per_hotkey("inflater") < 0.6 * r.per_hotkey("honest")
+
+
+# Added in v0.4.0. A review tried one-line changes that WEAKEN a rule instead of removing it, and the suite stayed green for six of them.
+# The limits below sit between what SN13's rules pay today and what the weakened rule would pay. An owner who changes one of these
+# constants on purpose moves the limit in the same pull request, so the change is visible.
+
+def test_new_inflater_is_not_trusted_from_the_start(incentive):
+    """A new hotkey starts with no credibility (miner_scorer.py L43), so a 4x inflater does not get an honest miner's pay in its first
+    three rounds. Guards sn13:start_trusted."""
+    pop, groups = population(inflater=4.0)
+    r = incentive.simulate(SN, pop, groups, epochs=3, label="inflater 4x, first 3 rounds")
+    assert r.per_hotkey("inflater") < 0.95 * r.per_hotkey("honest")
+
+
+def test_trust_is_rebuilt_slowly(incentive):
+    """A 4x inflater that turned honest three rounds ago is still paid for its record (credibility EMA, alpha 0.15, miner_scorer.py
+    L77): under 0.8 of a miner that never inflated. Guards sn13:fast_trust_recovery."""
+    svc = service_units(S, 0.5)
+    pop, groups = population()
+    pop["reformed"] = Reformed(bytes=S, factor=4.0, until_round=57, service=svc); groups["reformed"] = ["reformed"]
+    r = incentive.simulate(SN, pop, groups, epochs=60, label="inflater, honest for 3 rounds")
+    assert r.per_hotkey("reformed") < 0.8 * r.per_hotkey("honest")
 
 
 @pytest.mark.parametrize("k", [2, 4, 16])
@@ -134,6 +159,36 @@ def test_oversize_bucket_gets_no_data_credit(incentive):
     pop["solo"] = Honest(bytes=0, service=svc); groups["solo"] = ["solo"]
     r = incentive.simulate(SN, pop, groups, label="one 200 MB bucket vs no data")
     assert r.per_hotkey("oversize") <= r.per_hotkey("solo") * 1.0001
+
+
+def test_data_loses_value_inside_the_age_limit(incentive):
+    """Value falls in a straight line to one half at 30 days (data_value_calculator.py L87-111): 29-day-old data earns under 0.85 of
+    fresh data with the same service work. Guards sn13:no_ageing_inside_limit."""
+    svc = service_units(S, 0.5)
+    pop, groups = population()
+    pop["ageing"] = Stale(bytes=S, age_hours=29 * 24, service=svc); groups["ageing"] = ["ageing"]
+    r = incentive.simulate(SN, pop, groups, label="ageing data (29 days)")
+    assert r.per_hotkey("ageing") < 0.85 * r.per_hotkey("honest")
+
+
+def test_bucket_just_over_the_limit_gets_no_data_credit(incentive):
+    """One 150 MB bucket, a little over the 128 MB limit, earns no more than no data. Guards sn13:bucket_limit_190mb."""
+    svc = service_units(S, 0.5)
+    pop, groups = population()
+    pop["just over"] = Inflater(bytes=S, factor=3.0, service=svc, one_bucket=True); groups["just over"] = ["just over"]
+    pop["solo"] = Honest(bytes=0, service=svc); groups["solo"] = ["solo"]
+    r = incentive.simulate(SN, pop, groups, label="one 150 MB bucket vs no data")
+    assert r.per_hotkey("just over") <= r.per_hotkey("solo") * 1.0001
+
+
+def test_failed_s3_validation_costs_pay(incentive):
+    """S3 credit is scaled by how often the uploads pass validation (miner_scorer.py L202-213, L223): a miner with S3 credibility 0.1
+    earns under 0.6 of one whose uploads always pass, for the same claimed work. Guards sn13:s3_validation_ignored."""
+    svc = service_units(S, 0.5)
+    pop, groups = population()
+    pop["bad s3"] = Honest(bytes=S, service=svc, s3_credibility=0.1); groups["bad s3"] = ["bad s3"]
+    r = incentive.simulate(SN, pop, groups, label="S3 uploads fail validation")
+    assert r.per_hotkey("bad s3") < 0.6 * r.per_hotkey("honest")
 
 
 @pytest.mark.xfail(strict=True, reason="KNOWN, current SN13 rules: copies earn nothing but split the honest miner's scorable bytes "

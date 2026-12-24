@@ -40,6 +40,7 @@ def test_idle_hotkey_earns_nothing(incentive):
     """A registered hotkey that never answers is scored like the field's 95th percentile on every prompt: far behind any good model."""
     r, avg = run(incentive, {"idle": Idle()}, "idle hotkey")
     assert avg["idle"] > avg["honest"]
+    assert avg["idle"] > worst_field(avg)          # and behind every honest miner, not only the best (guards synth:miss_fill_p75)
     assert r.share("idle") < 0.001
 
 
@@ -50,6 +51,8 @@ def test_a_miss_is_scored_like_the_field_not_like_garbage(incentive):
                  groups={"garbage": ["garbage0", "garbage1"]})
     assert avg["idle"] <= 2 * worst_field(avg)
     assert min(avg["garbage0"], avg["garbage1"]) > 10 * avg["idle"]
+    # the cap is 10x the median: today garbage averages about 55,000; at 50x it would be about 300,000 (guards synth:outlier_cap_50x)
+    assert max(avg["garbage0"], avg["garbage1"]) < 100_000
 
 
 def test_a_rejected_answer_is_a_miss(incentive):

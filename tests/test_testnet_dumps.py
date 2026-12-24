@@ -1,5 +1,8 @@
 """The consensus step against what the Bittensor testnet paid (stored dumps, offline). See examples/testnet/README.md."""
 import glob, importlib.util, json, os, unittest
+
+from incentive_ci.consensus import yuma_lite
+
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples", "testnet")
 spec = importlib.util.spec_from_file_location("testnet_compare", os.path.join(ROOT, "compare.py"))
 cmp = importlib.util.module_from_spec(spec); spec.loader.exec_module(cmp)
@@ -26,7 +29,12 @@ class TestnetDumps(unittest.TestCase):
         for f in files:
             self.assertEqual(cmp.compare(json.load(open(f)))[0], 0, f)
 
-    def test_normalised_default_misses_the_chain_on_504(self):
+    def test_the_default_is_the_form_that_matches_the_chain(self):
+        rows, stakes = [{"a": 0.6, "b": 0.4}, {"a": 0.2, "b": 0.8}, {"a": 0.5, "b": 0.5}], [3.0, 2.0, 2.0]
+        self.assertEqual(yuma_lite(rows, stakes), yuma_lite(rows, stakes, yuma3_consensus=False))
+        self.assertNotEqual(yuma_lite(rows, stakes), yuma_lite(rows, stakes, yuma3_consensus=True))
+
+    def test_normalised_form_misses_the_chain_on_504(self):
         out = cmp.compare(load("other-subnets", "netuid-504.json"))[1]
         self.assertLess(out["plain"][0], cmp.TOL); self.assertGreater(out["normalised"][0], cmp.TOL)
 

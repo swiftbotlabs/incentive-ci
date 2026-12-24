@@ -1,8 +1,10 @@
 """Yuma-lite: the consensus step of Yuma Consensus, simplified, for offline tests.
 
-For each miner, the consensus weight is the stake-weighted kappa-quantile (kappa = 0.5, a stake median) of the validators' weights
-normalised and quantised to 1/65535 as yuma-simulation's Yuma 3 does (yuma3_consensus=True, the default; False = the plain median);
+For each miner, the consensus weight is the stake-weighted kappa-quantile (kappa = 0.5, a stake median) of the validators' weights;
 each validator's weight is clipped to it; a miner's incentive is the stake-weighted sum of the clipped weights, normalised.
+The median is used as it is, like the chain does (subtensor run_epoch.rs, read at spec 602; examples/testnet/ compares both forms with
+real testnet epochs). yuma3_consensus=True normalises and quantises it first, as yuma-simulation's Yuma 3 does; that was our default
+until v0.4.0.
 Bonds, dividends and the EMA over time are not modelled. With identical validators this returns the normalised weights.
 For full Yuma (bonds, dividends, liquid alpha), use bactensor/yuma-simulation (MIT) on the weights this tool produces.
 """
@@ -24,10 +26,11 @@ def _weighted_quantile(values: List[float], stakes: List[float], kappa: float) -
 
 
 def yuma_lite(rows: List[Mapping[str, float]], stakes: List[float], kappa: float = 0.5,
-              yuma3_consensus: bool = True) -> Dict[str, float]:
-    """yuma3_consensus: normalise the consensus vector and quantise it to 1/65535 before clipping, as yuma-simulation's Yuma 3 does.
-    With it, incentive matches Yuma 3 to < 1e-7 per miner (tests/test_consensus_bridge.py); the plain median (False) differed by up to
-    0.047 in summed absolute incentive on random weights with 2 validators."""
+              yuma3_consensus: bool = False) -> Dict[str, float]:
+    """Default: clip to the plain stake median, as the chain does. It is within 1.6e-5 per miner of what 12 testnet subnets paid
+    (tests/test_testnet_dumps.py).
+    yuma3_consensus=True: normalise the median vector and quantise it to 1/65535 before clipping, as yuma-simulation's Yuma 3 does. With
+    it, incentive matches Yuma 3 to < 1e-6 per miner (tests/test_consensus_bridge.py), but misses the chain by 1.3e-4 on netuid 504."""
     miners = sorted({m for r in rows for m in r})
     cons = {m: _weighted_quantile([r.get(m, 0.0) for r in rows], stakes, kappa) for m in miners}
     if yuma3_consensus:

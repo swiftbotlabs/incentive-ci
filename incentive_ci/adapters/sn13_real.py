@@ -25,7 +25,7 @@ import sys
 import types
 from typing import Dict, Mapping
 
-from incentive_ci.adapters.sn13 import NOW, SN13, Burst, Honest, service_of
+from incentive_ci.adapters.sn13 import NOW, SN13, listing_changes, s3_inputs, service_of
 from incentive_ci.importmode import bittensor_stub
 
 SN13_COMMIT = "588031c45e9ba63a5d374950db44f769dd515e2f"
@@ -123,12 +123,12 @@ class RealSN13(SN13):
             uid = {hk: i for i, hk in enumerate(population)}
             for hk, s in population.items():
                 u = uid[hk]
-                s3 = s.s3 if isinstance(s, Honest) and s.s3 is not None else service_of(s)
+                s3, s3_cred = s3_inputs(s)
                 scorer.ondemand_boosts[u] = service_of(s) * self.k
                 scorer.s3_boosts[u] = s3 * self.k
-                scorer.s3_credibility[u] = 1.0
+                scorer.s3_credibility[u] = s3_cred
                 scorer.ondemand_credibility[u] = 1.0
-            changing = any(isinstance(s, Burst) for s in population.values())
+            changing = listing_changes(population)
             for self._round in range(epochs):
                 if self._round == 0 or changing:
                     for hk, s in population.items():

@@ -1,15 +1,15 @@
 # Incentive CI: go-to-market
 
-**In one sentence.** A subnet team adds two files to its repository, and from then on a pull request that makes cheating pay fails before it is
-merged, instead of being found by miners after it ships.
+**In one sentence.** A subnet team adds a test folder and one CI file to its repository, and from then on a pull request that lets a tested
+cheat pay fails before it is merged, instead of being found by miners after it ships.
 
 ## The problem
 A change to a subnet's scoring code moves money: emissions follow the rules as written. Unit tests check that the code runs. They do not check
 whom it pays. A cheat that pays therefore shows up on mainnet, not as a red build.
 
 One example from our demo, on SN13 Data Universe's own scoring code: a one-line change with a reasonable commit message ("let miners with no
-S3/OnDemand results yet keep their P2P score") lets a miner who only copies data, and does no service work, earn a third of what an honest
-miner earns. Five incentive tests turn red. The next commit restores the rule and the check turns green
+S3/OnDemand results yet keep their P2P score") lets a miner who only copies data, and does no service work, earn a third of what the
+miner it copies earns. The no-copying test turns red at every number of copies we try. The next commit restores the rule and the check turns green
 ([pull request in our fork](https://github.com/swiftbotlabs/data-universe/pull/1)).
 
 ## Who it is for
@@ -20,7 +20,7 @@ miner earns. Five incentive tests turn red. The next commit restores the rule an
 ## What a team does
 | step | subnet built from the official template | any other subnet |
 |---|---|---|
-| set up | `incentive-ci init` (GitHub, or `--ci gitlab`) | we write the adapter with them: one file that calls their scoring function |
+| set up | `incentive-ci init` (GitHub, or `--ci gitlab`); the template is archived, its layout is still common | we write it with them: an adapter that calls their scoring function, and tests for their own cheats |
 | review | a test folder and a CI file; no change to their code | the same |
 | after that | every pull request is checked | the same |
 
@@ -28,13 +28,13 @@ It costs them one CI job, about a minute for SN13 on its own code, setup include
 testnet slot or hosted service, so nothing stops working if we do.
 
 ## Why they can trust it
-- It runs the subnet's own scoring code. On SN13 and Synth (SN50) the results also match our independent ports, row for row.
-- It tests itself. We break each catalogued scoring rule on purpose: 9 of 9 on SN13 and 5 of 5 on Synth are caught, checked in CI on every push.
+- It runs the subnet's own scoring code. On SN13 and on Synth's Crypto 24h competition (SN50, one of four) the results also match our separate ports, row for row.
+- It tests itself. We break each catalogued scoring rule on purpose: 15 of 15 on SN13 and 7 of 7 on Synth are caught, checked in CI on every push.
 - It reports what it does not cover: see "Port vs live" in the README.
 
 ## How we reach them
-1. **Builders in the hackathon's own community** who are writing incentive mechanisms right now. We offer to run their scoring code against the
-   scripted miners and send back the result, whatever it says.
+1. **Builders in the hackathon's own community** who are writing incentive mechanisms right now. From 4 January 2027 we offer to run
+   their scoring code against the scripted miners and send back the result, whatever it says.
 2. **Teams whose mechanism we already cover.** SN13: a finding with a reproduction is open as
    [data-universe #950](https://github.com/macrocosm-os/data-universe/issues/950). Synth: two known issues are recorded in our suite.
 3. **Teams that say yes.** We open a pull request only when a team has asked for it. No unsolicited pull requests, no paid adoption.
@@ -47,4 +47,4 @@ maintaining its adapter and its list of rule mutations, and reviewing scoring ch
 
 ## Where we are today
 Two live subnets are covered on their own code. **No outside team uses it yet**: the demo repository is our own fork and issue #950 has no reply.
-On the Bittensor testnet, the chain paid our own test subnet's miners the split the tool computes. The next milestone is one outside team running the check on its own repository.
+On the Bittensor testnet, the chain paid our own test subnet's miners the split the tool computes, and it matches one epoch on each of eleven other testnet subnets. The next milestone is one outside team running the check on its own repository.

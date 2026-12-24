@@ -39,6 +39,17 @@ def _no_backfill():
                                         asset=r["asset"]) for r in rows]
 
 
+@register("synth:miss_fill_p75", "a missed prompt is filled with the 75th percentile instead of the 95th",
+          "synth/validator/reward.py L465-467")
+def _miss_fill_p75():
+    synth.prompt_scores = lambda values: synth._prompt_scores(values, percentile=75)
+
+
+@register("synth:outlier_cap_50x", "the outlier cap raised from 10x to 50x the median CRPS", "synth/validator/reward.py L418")
+def _outlier_cap_50x():
+    synth.OUTLIER_SCORE_MEDIAN_MULTIPLE = 50.0
+
+
 @register("synth:proposal_miss_scored_as_worst", "fill a missed prompt with the WORST uncapped answer instead of the p95",
           "synth/validator/reward.py L464-470", kind="proposal")
 def _miss_worst():

@@ -33,15 +33,11 @@ class Bridge(unittest.TestCase):
                 a, b = yuma_lite(r, stakes, yuma3_consensus=True), yuma_simulation(r, stakes, "Yuma3")
                 self.assertLess(max(abs(a[k] - b[k]) for k in a), 1e-6, f"{v} validators, stakes {stakes}")
 
-    def test_default_lite_matches_yuma3(self):
-        r = rows(8, seed=2)
-        a, b = yuma_lite(r, [1.0] * 8), yuma_simulation(r, [1.0] * 8, "Yuma3")
-        self.assertLess(max(abs(a[k] - b[k]) for k in a), 1e-6)
-
-    def test_plain_median_is_not_enough(self):
-        """Positive control: without Yuma 3's consensus normalisation the gap is visible, so the first test is not vacuous."""
+    def test_default_differs_from_yuma3(self):
+        """The default follows the chain, not Yuma 3's normalisation. Also the positive control: the gap is visible, so the test above
+        is not vacuous."""
         r = rows(2)
-        a, b = yuma_lite(r, [1.0, 1.0], yuma3_consensus=False), yuma_simulation(r, [1.0, 1.0], "Yuma3")
+        a, b = yuma_lite(r, [1.0, 1.0]), yuma_simulation(r, [1.0, 1.0], "Yuma3")
         self.assertGreater(sum(abs(a[k] - b[k]) for k in a), 0.01)
 
 

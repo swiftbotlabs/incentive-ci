@@ -1,92 +1,54 @@
 # Incentive CI
 
-Regression tests for a Bittensor subnet's incentive mechanism: script honest and cheating miners (data copiers, sybil splits, index
-inflaters, idle or late hotkeys, garbage answers), run them through the subnet's scoring rules offline, and fail CI on the commit that
-makes cheating pay. Two live subnets ship as examples, each with a faithful port and an adapter that runs the subnet's own code:
-SN13 Data Universe and Synth (SN50). A subnet adds the suite to its own CI in two files, and every pull request that changes scoring is
-checked on the subnet's own code.
+**In our fork of SN13 Data Universe, one changed line paid a data copier a third of what the miner it copied earned. This tool turned
+that pull request red.**
+
+[Demo video](https://youtu.be/vIJtHOcAJP8) | [the pull request](https://github.com/swiftbotlabs/data-universe/pull/1) |
+[red run](https://github.com/swiftbotlabs/data-universe/actions/runs/50313106654) |
+[green run](https://github.com/swiftbotlabs/data-universe/actions/runs/50313561891)
+
+![Pay per hotkey in the demo. Rule in place: copier 0, the miner it copies 0.00744, every other miner 0.00993. Rule changed: copier 0.00248, the miner it copies 0.00743, every other miner 0.00990.](docs/one-line-change.png)
+
+Unit tests check that scoring code runs. These tests check whom it pays: scripted honest and cheating miners (data copiers, sybil
+splits, index inflaters, idle or late hotkeys, garbage answers) go through the subnet's own scoring rules offline, and a pull request
+that breaks one of the payment rules the suite holds turns red. It covers the cheats written for each subnet, not every possible one.
+
+Two live subnets ship as examples, each with a port that cites its source lines and an adapter that runs the subnet's own code: SN13 Data
+Universe, and Synth (SN50) in one of its competitions, Crypto 24h. A subnet adds the suite with a test folder and one CI file.
 Built for the 2026 Bittensor Global Hackathon (Developer Tools & Infrastructure), from 1 December 2026.
 
-> **A port, checked against SN13's own code.** The SN13 results below come from our port of SN13 Data Universe's scoring
-> rules at commit `588031c` (`incentive_ci/ports/sn13.py`), run offline with a simplified consensus step. The same suite also runs on
-> SN13's own scoring code, unmodified, in a sandbox (`examples/sn13/real/`): every test outcome and every share is the same, and raw
-> weights agree to 8.2e-8. That run found one rule the port lacked (the 128 MB bucket limit), now ported and tested. The consensus
-> step has been checked against real epochs on the Bittensor testnet ([examples/testnet](examples/testnet/README.md)); no live subnet's
-> miners or validators were involved. See "Port vs live" below. Synth (SN50) has the same pair: a port pinned to Synth's own published tests, and
-> an adapter over Synth's own functions (section "Synth (SN50)").
-
 Who it is for, how a subnet adopts it and what it costs: [docs/go-to-market.md](docs/go-to-market.md).
-
-## Built during the hackathon, and what we reused
-
-**Disclosure.** Every line of code in this repository was written during the 2026 Bittensor Global Hackathon. Work started on
-1 December 2026 (first commit 14:52 UTC); no code of ours from before the hackathon is in it. The public history starts at `aeb2f6a`
-(5 December), which squashes the first four days of private commits into one. We reuse, without vendoring, four third-party projects
-and some ordinary libraries:
-
-| reused | version | how it is used | in this repo? |
-|---|---|---|---|
-| SN13 Data Universe (Macrocosmos, MIT) | commit `588031c` | read to write our port (`incentive_ci/ports/sn13.py`, every rule cites its file and line) and the mutation catalogue (one-line patches to its files); its scoring classes are also run unmodified from a separate checkout by `examples/sn13/real/` | no, only citations |
-| bittensor-subnet-template (Opentensor, MIT, archived) | commit `539b77c` | `examples/subnet_template/fetch.sh` clones it; import mode runs its reward code unmodified; our fork adds only our workflow and tests (branch `incentive-ci`) | no |
-| Synth (Mode Network, MIT) | commit `769abfd` | read to write our port (`incentive_ci/ports/synth.py`, file:line citations; its published test values pin the port) and the mutation catalogue; its scoring functions are also run unmodified from a separate checkout by `examples/synth/real/` and in our fork's CI | no, only citations |
-| yuma-simulation (bactensor, MIT) | 0.1.1, source `2b976fd` | optional reference Yuma 3 for `tests/test_consensus_bridge.py` (skipped when not installed) | no |
-| pytest, numpy, torch, pandas, properscoring | from PyPI | test runner; numpy for the template example and the Synth port; torch only for the bridge and the SN13 own-code run; pandas and properscoring only for the Synth own-code run | no |
-
-The isolated sandbox that ran third-party scoring code (`examples/sn13/real/`, `examples/synth/real/`) is our own general-purpose tooling from before the
-hackathon. It is not in this repository and is not part of what we ask judges to score.
-
-**Built during the hackathon** (all dates 2026, UTC; commits on `main` unless stated):
-
-| date | what | evidence |
-|---|---|---|
-| 1-5 Dec | The tool: pytest plugin, CLI and GitHub Action; adapter interface; offline `bittensor` stub; Yuma-lite consensus; SN13 port with file:line citations and 6 tests pinned to SN13's own published tests; honest, copier, sybil-split and inflater strategies; CI with a positive control (a broken rule must fail the suite) | `aeb2f6a`, `7153cb6` |
-| 5 Dec | Import mode: runs a subnet's own scoring code unmodified (subnet template, 48-line adapter) | `d13c857`, `80d767a` |
-| 5 Dec | Consensus bridge to yuma-simulation; it found two bugs in our Yuma-lite, both fixed (agreement now under 1e-6 per miner) | `d73a4aa` |
-| 10 Dec | Mutation catalogue and `incentive-ci mutants`: the first report caught 4 of 8 SN13 rule changes, four new tests brought it to 8 of 8; a CI job fails if any catalogued scoring change goes uncaught | `2cb14de`, `ed4ad9d`, `a1210a9`, `6919b9a`; CI run [48424126422](https://github.com/swiftbotlabs/incentive-ci/actions/runs/48424126422) |
-| 10 Dec | The Action running on a subnet repo: fork of the subnet template with the workflow, run green | [swiftbotlabs/bittensor-subnet-template](https://github.com/swiftbotlabs/bittensor-subnet-template), run [48448432470](https://github.com/swiftbotlabs/bittensor-subnet-template/actions/runs/48448432470) |
-| 10 Dec | Finding sent upstream to the SN13 maintainers | [macrocosm-os/data-universe#950](https://github.com/macrocosm-os/data-universe/issues/950) |
-| 12 Dec | SN13's own scoring code under the same suite (16 passed, 2 xfailed; 63 rows identical; raw weights within 8.2e-8); 9 of 9 one-line scoring changes to SN13's own files turn the suite red; the run found a rule our port lacked (128 MB bucket limit), now ported and tested | `cf53343` |
-| 12 Dec | Release `v0.2.0`; the fork pinned to it | `1642ad9`; CI run [48936042622](https://github.com/swiftbotlabs/incentive-ci/actions/runs/48936042622) (9 of 9), fork run [48936192012](https://github.com/swiftbotlabs/bittensor-subnet-template/actions/runs/48936192012) |
-| 12 Dec | `incentive-ci init`: adds the suite and workflow to a template-derived subnet in one command | `97dcc33`; CI run [48937710060](https://github.com/swiftbotlabs/incentive-ci/actions/runs/48937710060) |
-| 12 Dec | Go-to-market one-pager | `c804461` |
-| 14 Dec | `init --ci gitlab`: the same suite as a GitLab CI job | `1cefba5`; CI run [49247806522](https://github.com/swiftbotlabs/incentive-ci/actions/runs/49247806522) (9 of 9) |
-| 18 Dec | Disclosure and this table | `ec0fb72` |
-| 18 Dec | SN13 in its own CI: the own-code adapter in the package and `examples/sn13-in-repo/`, the folder and workflow a data-universe repository adds; red-to-green demo pull request on SN13's own code (see "In the subnet's own CI") | `61593b8`; fork [swiftbotlabs/data-universe](https://github.com/swiftbotlabs/data-universe) |
-| 18 Dec | Synth (SN50), a second live subnet: port pinned to Synth's own published tests, 7 strategies, suite (6 properties, 2 known issues), 5 of 5 mutations caught; the same on Synth's own code (25 of 25 shares identical); `examples/synth-in-repo/` (our fork and its red demo pull request went up on 23 Dec) | `ee77603`; fork [swiftbotlabs/synth-subnet](https://github.com/swiftbotlabs/synth-subnet) |
-| 18 Dec | Release `v0.3.0`; kits and `init` pin it | `867b5cc`, `0ec303a` |
-| 23-24 Dec | Testnet run on our own subnet (netuid 764) and a read-only comparison with 11 other testnet subnets | `examples/testnet` |
-
-Not built yet: pull requests to other teams' subnets. See "Status".
 
 ## Run it (one command)
 
 ```
+git clone https://github.com/swiftbotlabs/incentive-ci && cd incentive-ci
 pip install -e ".[examples]" && incentive-ci run examples/sn13 && incentive-ci run examples/synth
 ```
 
-Python 3.11+, no network, no chain, about a second. No Bittensor SDK is needed: scoring code runs under an offline `bittensor` stub
+Python 3.11+, no network, no chain, a few seconds. No Bittensor SDK is needed: scoring code runs under an offline `bittensor` stub
 (`incentive_ci/importmode.py`), so it does not depend on the SDK version (v10 or v11). Abridged output:
 
 ```
 case                               strategy       hotkeys     share  per hotkey   TAO/day  payback h
 pure copier x9                     copier               9   0.00000     0.00000    0.0000      never
-copier x3 + 10% service            copier               3   0.00591     0.00197    0.1744       1.44
+copier x3 + 10% service            copier               3   0.00593     0.00198    0.1750       1.44
 inflater 4x                        honest               1   0.00985     0.00985    0.2907       0.29
-inflater 4x                        inflater             1   0.00553     0.00553    0.1631       0.51
+inflater 4x                        inflater             1   0.00554     0.00554    0.1635       0.51
 sybil split x4                     honest               1   0.00980     0.00980    0.2894       0.29
-sybil split x4                     splitter             4   0.00977     0.00244    0.2885       1.16
+sybil split x4                     splitter             4   0.00980     0.00245    0.2894       1.16
 honest, no copies (reference)      honest               1   0.00990     0.00990    0.2923       0.29
-honest vs 9 copies, 0% service     honest               1   0.00547     0.00547    0.1614       0.52
-stale data (31 days)               stale                1   0.00492     0.00492    0.1452       0.58
-two miners, same bucket            duplicated           2   0.01463     0.00731    0.4318       0.39
-4x index jump in the last round    burst                1   0.00959     0.00959    0.2832       0.30
+honest vs 9 copies, 0% service     honest               1   0.00547     0.00547    0.1615       0.52
+stale data (31 days)               stale                1   0.00493     0.00493    0.1454       0.58
+two miners, same bucket            duplicated           2   0.01463     0.00732    0.4320       0.39
+4x index jump in the last round    burst                1   0.00959     0.00959    0.2831       0.30
 one 200 MB bucket vs no data       oversize             1   0.00490     0.00490    0.1447       0.58
 ...
-16 passed, 2 xfailed
+21 passed, 2 xfailed
 ```
 
-Suites (re-run 18 Dec 2026 at v0.3.0): tool tests `pytest tests` -> 67 passed, 3 skipped (the 3 skipped tests are the
-yuma-simulation bridge, which pass with yuma-simulation installed); SN13 -> 16 passed, 2 xfailed (also on SN13's own code,
+Suites (run @@DATE@@ at v0.4.0): tool tests `pytest tests` -> @@TOOL@@ (the skipped tests are the
+yuma-simulation bridge, which pass with yuma-simulation installed); SN13 -> 21 passed, 2 xfailed (also on SN13's own code,
 `examples/sn13/real/`); Synth -> 6 passed, 2 xfailed; subnet template (run `examples/subnet_template/fetch.sh` first) -> 2 passed,
 3 xfailed (in CI).
 
@@ -107,11 +69,12 @@ under `src/`), reads the reward function, the validator's `update_scores` (an ov
 - `tests/incentives/test_incentives.py`: a starter suite. A lazy miner earns 0; a miner that answers 30% of the time earns under half;
   and two known weaknesses of the template's rules as strict xfails (relaying pays; identical honest miners get very different
   shares from sampling luck). If your subnet fixed one, the run reports XPASS(strict) and fails: delete that mark and keep the test.
-- `.github/workflows/incentive-ci.yml`: on push, `actions/checkout@v5` and `uses: swiftbotlabs/incentive-ci@v0.3.0` with
+- `.github/workflows/incentive-ci.yml`: on every pull request (also from a fork) and on push to `main` or `master`,
+  `actions/checkout@v5` and `uses: swiftbotlabs/incentive-ci@v0.4.0` with
   `path: tests/incentives`.
 
 **On GitLab:** `incentive-ci init --ci gitlab` writes the same `tests/incentives/` files and, instead of the workflow, a GitLab CI job
-`.gitlab/incentive-ci.yml` (push pipelines only, `python:3.12-slim`, installs this repository's `v0.3.0` source archive, runs
+`.gitlab/incentive-ci.yml` (merge requests and the default branch, `python:3.12-slim`, installs this repository's `v0.4.0` source archive, runs
 `incentive-ci run tests/incentives --json incentive-ci.json` and keeps the JSON as an artifact; no variables or tokens used). It adds
 `.gitlab-ci.yml` with one `include:` of that job only if you have none; an existing `.gitlab-ci.yml` is never edited, and init prints
 the two lines to add to it.
@@ -133,7 +96,7 @@ wrote tests/incentives/__init__.py
 wrote .github/workflows/incentive-ci.yml
 
 next: incentive-ci run tests/incentives
-(needs numpy, which the template's reward code imports; commit the files and the workflow runs on every push)
+(needs numpy, which the template's reward code imports; commit the files and the workflow runs on every pull request)
 
 $ incentive-ci run tests/incentives
 ..xxx                                                                    [100%]
@@ -162,24 +125,79 @@ to `mysubnet/` and its imports rewritten, and changing that copy's own `reward.p
 `--force`, symlinks, no layout, the GitLab variant (same adapter and suite, job file protected, an existing `.gitlab-ci.yml` left
 untouched), and runs the generated suite end to end on a miniature subnet.
 
+## What these numbers are
+> **A port, checked against SN13's own code.** The SN13 results below come from our port of SN13 Data Universe's scoring
+> rules at commit `588031c` (`incentive_ci/ports/sn13.py`), run offline with a simplified consensus step. The same suite also runs on
+> SN13's own scoring code, unmodified, in a sandbox (`examples/sn13/real/`): every test outcome and every share is the same, and raw
+> weights agree to 8.2e-8. That run found one rule the port lacked (the 128 MB bucket limit), now ported and tested. The consensus
+> step has been checked against real epochs on the Bittensor testnet ([examples/testnet](examples/testnet/README.md)); no live subnet's
+> miners or validators were involved. See "Port vs live" below. Synth (SN50) has the same pair: a port pinned to Synth's own published tests, and
+> an adapter over Synth's own functions (section "Synth (SN50)").
+
+## Built during the hackathon, and what we reused
+
+**Disclosure.** Every line of code in this repository was written during the 2026 Bittensor Global Hackathon. Work started on
+1 December 2026 (first commit 14:52 UTC); no code of ours from before the hackathon is in it. The public history starts at `aeb2f6a`
+(5 December), which squashes the first four days of private commits into one. We reuse, without vendoring, five third-party projects
+and some ordinary libraries:
+
+| reused | version | how it is used | in this repo? |
+|---|---|---|---|
+| SN13 Data Universe (Macrocosmos, MIT) | commit `588031c` | read to write our port (`incentive_ci/ports/sn13.py`, every rule cites its file and line) and the mutation catalogue (one-line patches to its files); its scoring classes are also run unmodified from a separate checkout by `examples/sn13/real/` | no, only citations |
+| bittensor-subnet-template (Opentensor, MIT, archived) | commit `539b77c` | `examples/subnet_template/fetch.sh` clones it; import mode runs its reward code unmodified; our fork adds only our workflow and tests (branch `incentive-ci`) | no |
+| Synth (Mode Network, MIT) | commit `769abfd` | read to write our port (`incentive_ci/ports/synth.py`, file:line citations; a few expected values from its published tests are copied into `tests/test_synth_port.py` to pin the port) and the mutation catalogue; its scoring functions are also run unmodified from a separate checkout by `examples/synth/real/` and in our fork's CI | no code; citations and those test values |
+| subtensor (Opentensor, `run_epoch.rs`, runtime spec 602) | read 24 Dec | read to compare the consensus step with the chain's | no, only cited |
+| yuma-simulation (bactensor, MIT) | 0.1.1, source `2b976fd` | optional reference Yuma 3 for `tests/test_consensus_bridge.py` (skipped when not installed) | no |
+| pytest, numpy, torch, pandas, properscoring | from PyPI | test runner; numpy for the template example and the Synth port; torch only for the bridge and the SN13 own-code run; pandas and properscoring only for the Synth own-code run | no |
+
+The isolated sandbox that ran third-party scoring code (`examples/sn13/real/`, `examples/synth/real/`) is our own general-purpose tooling from before the
+hackathon. It is not in this repository and is not part of what we ask judges to score.
+
+**Built during the hackathon** (all dates 2026, UTC; commits on `main` unless stated):
+
+| date | what | evidence |
+|---|---|---|
+| 1-5 Dec | The tool: pytest plugin, CLI and GitHub Action; adapter interface; offline `bittensor` stub; Yuma-lite consensus; SN13 port with file:line citations and 6 tests pinned to SN13's own published tests; honest, copier, sybil-split and inflater strategies; CI with a positive control (a broken rule must fail the suite) | `aeb2f6a`, `7153cb6` |
+| 5 Dec | Import mode: runs a subnet's own scoring code unmodified (subnet template, 48-line adapter) | `d13c857`, `80d767a` |
+| 5 Dec | Consensus bridge to yuma-simulation; it found two bugs in our Yuma-lite, both fixed (agreement now under 1e-6 per miner) | `d73a4aa` |
+| 9-10 Dec | Mutation catalogue and `incentive-ci mutants`: the first report caught 4 of 8 SN13 rule changes, four new tests brought it to 8 of 8; a CI job fails if any catalogued scoring change goes uncaught | `2cb14de`, `ed4ad9d`, `a1210a9`, `6919b9a`; CI run [48424126422](https://github.com/swiftbotlabs/incentive-ci/actions/runs/48424126422) |
+| 10 Dec | The Action running on a subnet repo: fork of the subnet template with the workflow, run green | [swiftbotlabs/bittensor-subnet-template](https://github.com/swiftbotlabs/bittensor-subnet-template), run [48448432470](https://github.com/swiftbotlabs/bittensor-subnet-template/actions/runs/48448432470) |
+| 10 Dec | Finding sent upstream to the SN13 maintainers | [macrocosm-os/data-universe#950](https://github.com/macrocosm-os/data-universe/issues/950) |
+| 12 Dec | SN13's own scoring code under the same suite (16 passed, 2 xfailed; 63 rows identical; raw weights within 8.2e-8); 9 of 9 one-line scoring changes to SN13's own files turn the suite red; the run found a rule our port lacked (128 MB bucket limit), now ported and tested | `cf53343` |
+| 12 Dec | Release `v0.2.0`; the fork pinned to it | `1642ad9`; CI run [48936042622](https://github.com/swiftbotlabs/incentive-ci/actions/runs/48936042622) (9 of 9), fork run [48936192012](https://github.com/swiftbotlabs/bittensor-subnet-template/actions/runs/48936192012) |
+| 12 Dec | `incentive-ci init`: adds the suite and workflow to a template-derived subnet in one command | `97dcc33`; CI run [48937710060](https://github.com/swiftbotlabs/incentive-ci/actions/runs/48937710060) |
+| 12 Dec | Go-to-market one-pager | `c804461` |
+| 14 Dec | `init --ci gitlab`: the same suite as a GitLab CI job | `1cefba5`; CI run [49247806522](https://github.com/swiftbotlabs/incentive-ci/actions/runs/49247806522) (9 of 9) |
+| 18 Dec | Disclosure and this table | `ec0fb72` |
+| 18 Dec | SN13 in its own CI: the own-code adapter in the package and `examples/sn13-in-repo/`, the folder and workflow a data-universe repository adds; red-to-green demo pull request on SN13's own code (see "In the subnet's own CI") | `61593b8`; fork [swiftbotlabs/data-universe](https://github.com/swiftbotlabs/data-universe) |
+| 18 Dec | Synth (SN50), a second live subnet: port pinned to Synth's own published tests, 7 strategies, suite (6 properties, 2 known issues), 5 of 5 mutations caught; the same on Synth's own code (25 of 25 shares identical); `examples/synth-in-repo/` (our fork and its red demo pull request went up on 23 Dec) | `ee77603`; fork [swiftbotlabs/synth-subnet](https://github.com/swiftbotlabs/synth-subnet) |
+| 18 Dec | Release `v0.3.0`; kits and `init` pin it | `867b5cc`, `0ec303a` |
+| 23-24 Dec | Testnet run on our own subnet (netuid 764) and a read-only comparison with 11 other testnet subnets | `examples/testnet` |
+| 24-25 Dec | v0.4.0: the chain's plain median as the default; tests and mutations for eight weakened rules; pull requests from forks checked by the generated CI files; failures named on the run page; replay of Synth's own scoring changes | `examples/synth/real/replay.py`, `docs/` |
+
+Not built yet: pull requests to other teams' subnets. See "Status".
+
 ## What it is
 - **A pytest plugin** (`incentive` fixture, a results table after the run, `--ic-json` for the raw rows). Tests are plain pytest:
   build a population of strategies, `incentive.simulate(adapter, population, groups)`, assert on what each strategy earned.
 - **A CLI**: `incentive-ci run <dir> [--economics FILE] [--json FILE] [--mutate NAME]` (exit code is pytest's),
   `incentive-ci mutants <dir>` (the mutation report, below) and `incentive-ci init [PATH] [--force] [--ci github|gitlab]` (adoption, above).
-- **A GitHub Action** (`action.yml`): `uses: swiftbotlabs/incentive-ci@v0.3.0` with `path: <your tests>` (and `install:` for what your
-  scoring code imports, e.g. `numpy`). This repo's own workflow
+- **A GitHub Action** (`action.yml`): `uses: swiftbotlabs/incentive-ci@v0.4.0` with `path: <your tests>` (and `install:` for what your
+  scoring code imports, e.g. `numpy`). Each failed test is named on the run page and the earnings table is in the job summary. This
+  repo's own workflow
   (`.github/workflows/ci.yml`, on push only) runs our own test suite, the mutation report (every catalogued SN13 rule mutation must
   be caught), and a **positive control**: the same suite with the P2P cap removed
   must fail, or the job fails.
 - **Adapters**: one per subnet. An adapter turns `{hotkey: strategy}` into the weight vector a validator would set. `incentive_ci/core.py`
   has the interface; a new subnet is one file.
-- **Consensus**: `consensus.yuma_lite`, the incentive step of Yuma 3 (stake-weighted kappa-median consensus, normalised and quantised
-  as Yuma 3 does, then clipping) without bonds or dividends. `consensus.yuma_simulation` is a bridge that sends the same weight rows
+- **Consensus**: `consensus.yuma_lite`, the incentive step as the chain computes it (each weight clipped to the stake-weighted median)
+  without bonds or dividends; checked against testnet epochs (`examples/testnet/`). With `yuma3_consensus=True` it normalises and
+  quantises the median first, as yuma-simulation's Yuma 3 does. `consensus.yuma_simulation` is a bridge that sends the same weight rows
   through bactensor/yuma-simulation (optional dependency, tested against its source at `2b976fd`, version 0.1.1; not vendored). `tests/test_consensus_bridge.py`
-  checks the two agree to under 1e-6 per miner for 1, 2, 3 and 8 validators with equal and unequal stake. The bridge caught two
-  differences in our first Yuma-lite, both fixed: it took the lower median for an even number of validators, and it did not normalise
-  the consensus vector (summed incentive differed by up to 0.047 on random weights with 2 validators).
+  checks that form agrees to under 1e-6 per miner for 1, 2, 3 and 8 validators with equal and unequal stake. The bridge caught two
+  differences in our first Yuma-lite: it took the lower median for an even number of validators (a bug, fixed), and it did not normalise
+  the median. We copied the second one too, and the testnet run showed that the chain does not normalise, so v0.4.0 is back to the plain
+  median by default.
 - **Economics**: a dated snapshot of chain parameters (`examples/sn13/economics.toml`) turns a share into TAO per day and the hours a
   hotkey needs to repay its registration. Pass/fail tests do not depend on it; only those two columns do. SN13's emission share in the
   snapshot is an assumption, stated in the file.
@@ -206,7 +224,7 @@ What the suite asserts today (`examples/sn13/test_incentives.py`):
    at S3 + OD per hotkey (`rewards/miner_scorer.py` L242). No registration is ever repaid.
 2. **Copying adds at most the hotkey's own service score** (it can at most double what the service work earns).
 3. **A copy never earns more per hotkey than holding your own data.**
-4. **An index inflater (4x) earns less than an honest miner** (credibility falls with the spot-check pass rate): 0.00553 vs 0.00985
+4. **An index inflater (4x) earns less than an honest miner** (credibility falls with the spot-check pass rate): 0.00554 vs 0.00985
    for the honest miner in the same run. Every comparison is made inside one run, so numbers from different cases differ slightly:
    the honest miner gets 0.00990 in the reference run with no cheater, 0.00985 next to the inflater and 0.00980 next to a sybil
    split, because each cheater's own share changes the normalisation.
@@ -215,16 +233,21 @@ What the suite asserts today (`examples/sn13/test_incentives.py`):
    miner's scorable bytes (size^2 / total), and cut its weight by about 45% (0.00990 -> 0.00547 of miner incentive) whenever its P2P
    score is under its cap. At the snapshot's burn (0.0035 TAO per hotkey) that costs a griefer about 0.03 TAO. This assumes the copies
    can serve the data when spot-checked (they mirror it); the strict xfail turns red the day a commit fixes it, so CI says so. The
-   test also runs with copies doing 1% of an honest miner's service work (0.00545; each copy then earns 0.00020).
-7. **Stale data earns less than fresh** (31-day-old data: 0.00492 vs 0.00985).
-8. **Unique data beats duplicated data**: two miners on the same bucket get 0.00731 each vs 0.00976 for a miner whose data nobody
+   test also runs with copies doing 1% of an honest miner's service work (0.00546; each copy then earns 0.00020).
+7. **Stale data earns less than fresh** (31-day-old data: 0.00493 vs 0.00985).
+8. **Unique data beats duplicated data**: two miners on the same bucket get 0.00732 each vs 0.00976 for a miner whose data nobody
    else holds (the size^2 / total split pays for coverage).
 9. **A sudden 4x index jump is not paid at once**: 0.00959 in the round it jumps vs 0.00981 honest (the credibility cut on a raw-score
    jump, `miner_scorer.py` L664-670; tested where P2P is under the service cap, which would otherwise hide it).
-10. **S3 credit is capped by OnDemand work**: 10x the S3 uploads earn the same as 2x (0.01207 each).
-
+10. **S3 credit is capped by OnDemand work**: 10x the S3 uploads earn the same as 2x (0.01208 each).
 11. **A bucket over 128 MB gets no data credit**: SN13 cannot read an index with one (`common/data_v2.py` L57-64) and scores the miner
    as having no index, so listing 200 MB in one bucket earns what the same service work earns with no data (0.00490 each).
+12. **Weakened rules are caught too, not only removed ones** (v0.4.0). A review found six one-line changes that weaken an SN13 rule and
+   left tests 1-11 green. Test 4 now has a limit (an inflater earns under 0.6 of an honest miner; 0.56 today) and there are five more:
+   a new inflater is not trusted from the start (0.00908 vs 0.00981 after 3 rounds), trust comes back slowly (an inflater that turned
+   honest 3 rounds ago: 0.00597 vs 0.00984), data loses value before the 30-day limit (29 days old: 0.00745 vs 0.00983), one 150 MB
+   bucket earns no data credit, and failed S3 validation costs pay (0.00494 vs 0.00985). An owner who changes one of these constants
+   on purpose moves the limit in the same pull request.
 
 Tests 7-10 were added because the first mutation report (below) showed no test guarded those rules. Test 11 was added after running
 the suite on SN13's own code showed the port lacked the rule (see "SN13's own code" below).
@@ -241,14 +264,14 @@ CI still green. Survivors fail the report (exit 1) unless accepted with `--known
 mutation that changes nothing must be reported as a survivor).
 
 The first report on the suite above caught **4 of 8**: removing the 30-day age limit, the size^2 / total split, the credibility cut on a
-raw-score jump or the S3 cap all left CI green. Tests 7-10 close those gaps; with test 11 and its mutation the report now catches
-**9 of 9** (`docs/mutation-report-sn13.md`; CI job `mutation-report` runs it on every push). The same 9 mutations, written as one- or
-two-line patches to SN13's own files, are caught by the same tests (`examples/sn13/real/`).
+raw-score jump or the S3 cap all left CI green. Tests 7-10 close those gaps, test 11 added a ninth mutation, and the six weakened rules of
+test 12 make fifteen. The report now catches **15 of 15** (`docs/mutation-report-sn13.md`; CI job `mutation-report` runs it on every
+push). @@OWNCODE13@@
 
 The catalogue can also hold **proposals**: rule changes someone wants to make, reported as the known issues they fix and the tests they
 break. `sn13:proposal_unserviced_not_counted` leaves hotkeys with no S3 or OnDemand work out of each bucket's total (they earn 0
 anyway). It fixes finding 6 for copies doing no service (honest miner back to 0.00990) and breaks no test, but not for copies doing
-1% service (still 0.00545): a griefer keeps the dilution for a little service work. So it is not offered as the fix.
+1% service (still 0.00546): a griefer keeps the dilution for a little service work. So it is not offered as the fix.
 
 ## SN13's own code: the same suite, unmodified scoring
 `examples/sn13/real/` runs `examples/sn13/test_incentives.py` on SN13's own classes instead of the port: its validator storage
@@ -358,9 +381,9 @@ joiner is backfilled with the worst score and cannot skip the start of the windo
 - *Duplicates multiply earnings.* Scoring has no duplicate check: the same model on 3 hotkeys takes 0.5118 instead of 0.2589. The
   registration burn is the only cost.
 
-**Mutation report** (`incentive-ci mutants examples/synth`, [docs/mutation-report-synth.md](docs/mutation-report-synth.md)): **5 of 5
-caught** (softmax sign, miss filled with the best score, no outlier cap, p95 over capped answers, no new-miner backfill), plus the
-proposal above.
+**Mutation report** (`incentive-ci mutants examples/synth`, [docs/mutation-report-synth.md](docs/mutation-report-synth.md)): **7 of 7
+caught** (softmax sign, miss filled with the best score or with the 75th percentile, no outlier cap, an outlier cap five times higher,
+p95 over capped answers, no new-miner backfill), plus the proposal above.
 
 **Synth's own code** (`incentive_ci/adapters/synth_real.py`, `examples/synth/real/`): the same market and paths scored by Synth's own
 `calculate_total_score_for_miner`, `compute_prompt_scores`, `prepare_df_for_moving_average` and `compute_smoothed_score` with Synth's
@@ -380,7 +403,7 @@ drifts from its example suite.
 **The demo: one plausible scoring change, caught in the subnet's own CI.** Our forks
 [swiftbotlabs/data-universe](https://github.com/swiftbotlabs/data-universe) and
 [swiftbotlabs/synth-subnet](https://github.com/swiftbotlabs/synth-subnet) carry the kit on branch `incentive-ci` (the upstream commit
-plus one commit that adds only the two files). Each has a demo pull request that changes one line of the subnet's own scoring code, the
+plus one commit that adds only the test folder and the CI file). Each has a demo pull request that changes one line of the subnet's own scoring code, the
 way a maintainer might, with a reasonable commit message:
 
 | subnet | the change in the pull request | CI on the subnet's own code |
@@ -403,17 +426,19 @@ team has adopted the kit yet.
   Yuma 3 and against testnet epochs, not against mainnet).
 - **Checked on testnet, 23-24 Dec 2026** ([examples/testnet](examples/testnet/README.md)): validators on our own subnet set the weights
   SN13's scorer produced, one of them colluding. In two
-  epochs the chain paid the 8 miners the split this tool computes (largest difference 1.5e-5). In the five before that it paid nobody, and so does this tool on the same inputs. Eleven other testnet subnets also match, one epoch each.
-- **Known gap found that way:** our default consensus step normalises before clipping, as yuma-simulation does, and the chain does not. On one
-  of the 11 subnets the default is off by 1.3e-4. `yuma3_consensus=False` matches the chain on all of them.
+  epochs the chain paid the 8 miners the split this tool computes (largest difference 1.5e-5): each copier 0.102, the honest miner they
+  copied 0.094, because the colluding validator's stake no longer backs the honest miner in full. In the five before that it paid nobody, and so does this tool on the same inputs. Eleven other testnet subnets also match, one epoch each.
+- **Fixed because of it (v0.4.0):** our default consensus step used to normalise the median before clipping, as yuma-simulation does. The
+  chain does not, and on one of the 11 subnets that default was off by 1.3e-4. The plain median is now the default and matches the chain
+  on all of them (largest difference 1.6e-5 per miner).
 - **What would confirm more:** the SN13 maintainers' answer on finding 6.
 - **Mutation testing checks the tests, not SN13.** A caught mutation shows the suite would notice that rule being removed; it says
   nothing about rules the suite does not exercise.
 
 ## Status
-Working prototype, `v0.3.0`. Everything listed in "Built during the hackathon" above is done and in CI. Next, before the final
-submission (19 January 2027): make the chain's own consensus step the default, and get a first
-outside team running the check on its own repository (we open a pull request only where a team asks for it). Each will be added to the table above only once it is done.
+Working prototype, `v0.4.0`. Everything listed in "Built during the hackathon" above is done and in CI. Next, before the final
+submission (19 January 2027): get a first
+outside team running the check on its own repository (we open a pull request only where a team asks for it). It will be added to the table above only once it is done.
 
 ## Credits
 SN13 Data Universe by Macrocosmos (MIT), read for the port and not vendored; its scoring code is executed only by `examples/sn13/real/`,
