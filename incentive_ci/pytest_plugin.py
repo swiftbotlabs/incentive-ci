@@ -14,6 +14,10 @@ from .core import Economics, Result, simulate
 from .mutants import test_name
 from .scorer import install_edit
 
+# Other tools read this file (Subnet Red Team Kit ships an adapter for it). A row may get new fields; `case`, `strategy`, `hotkeys`, `share` and
+# `per_hotkey` stay as they are. Anything else needs a new version here.
+RUN_SCHEMA = "incentive-ci/run-v1"
+
 install_edit()                              # only with `--mutate own:NAME`: before any conftest.py is imported
 
 
@@ -133,4 +137,4 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config):
     out = config.getoption("--ic-json")
     if out:
         with open(out, "w") as f:
-            json.dump(_RECORDER.rows, f, indent=1)
+            json.dump({"schema": RUN_SCHEMA, "rows": _RECORDER.rows}, f, indent=1)

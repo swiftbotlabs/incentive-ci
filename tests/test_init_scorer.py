@@ -3,6 +3,7 @@ nothing like the template's. The subnet has one planted hole (it pays copies) an
 import ast
 import contextlib
 import io
+import json
 import os
 import subprocess
 import sys
@@ -218,6 +219,22 @@ class EndToEnd(unittest.TestCase):
         open(m, "w").write('MUTATIONS = {"a": open("x")}\n')                       # read as text, never run
         rc, out = go()
         self.assertEqual(rc, 2, out); self.assertIn("plain dictionary", out)
+
+    def test_the_json_format_other_tools_read(self):
+        """Subnet Red Team Kit imports this file. If this test fails, the change needs a new schema name, not a new test."""
+        root = self.make("weights", base="src")
+        adapter(root, ["honest", "garbage"])
+        out = os.path.join(root, "run.json")
+        run(root, "--json", out)
+        with open(out) as f:
+            d = json.load(f)
+        self.assertEqual((sorted(d), d["schema"]), (["rows", "schema"], "incentive-ci/run-v1"))
+        self.assertGreater(len(d["rows"]), 10)
+        for r in d["rows"]:
+            self.assertEqual({k: type(r[k]) for k in ("case", "strategy", "hotkeys", "share", "per_hotkey")},
+                             {"case": str, "strategy": str, "hotkeys": int, "share": float, "per_hotkey": float})
+            self.assertAlmostEqual(r["per_hotkey"] * r["hotkeys"], r["share"])
+        self.assertTrue({"field", "honest", "copier", "garbage"} <= {r["strategy"] for r in d["rows"]})
 
     def cli(self, root, *args):
         env = {k: v for k, v in os.environ.items() if not k.startswith(("INCENTIVE_CI", "GITHUB_"))}

@@ -59,7 +59,7 @@ class ReadError(RuntimeError): pass
 
 
 class Node:
-    def __init__(self, url=ARCHIVE, pause=0.4, say=lambda text: None): self.url, self.pause, self.say, self.con, self.calls, self.began = url, pause, say, None, 0, time.time()
+    def __init__(self, url=ARCHIVE, pause=0.4, say=lambda text: None): self.url, self.pause, self.say, self.con, self.calls, self.told = url, pause, say, None, 0, time.time()
     def post(self, body):
         """one connection for all requests: on a slow network a new TLS handshake for each of the 14 requests takes most of the time"""
         u, head = urllib.parse.urlsplit(self.url), {"Content-Type": "application/json"}
@@ -82,6 +82,7 @@ class Node:
             time.sleep(self.pause)
             try:
                 r = json.loads(self.post(body)); self.calls += 1
+                if self.calls > 5 and time.time() - self.told > 5: self.told = time.time(); self.say(f"{self.calls} of about 14 requests answered")
                 if "error" in r: raise ReadError(f"{method}: {str(r['error'])[:160]}")
                 return r["result"]
             except (OSError, ValueError, ReadError) as e:
@@ -145,7 +146,7 @@ def read(node, n, block=None):
     q = node.query([key(i, u16(n)) for i in names] + [key("TaoWeight"), key("StakeThreshold"), mk], hin); g = lambda i: q.get(key(i, u16(n)))
     N = num(g("SubnetworkN")); uids = list(range(N)); hidden = num(g("CommitRevealWeightsEnabled"), 1) == 1
     if not N: raise ReadError(f"no subnet {n} at block {E}")
-    node.say(f"block {E}: reading the weights, stakes and pay of {N} hotkeys (about {max(5, round((time.time() - node.began) / node.calls * 12))} seconds at the speed of this connection)")
+    node.say(f"block {E}: reading the weights, stakes and pay of {N} hotkeys"); node.told = time.time()
     q2 = node.query([key(i, u16(n), u16(u)) for u in uids for i in ("Keys", "BlockAtRegistration")], hin)
     hk = [raw(q2[key("Keys", u16(n), u16(u))]) for u in uids]
     qw = node.query([key("Weights", u16(n), u16(u)) for u in uids] + [key("LastUpdate", u16(n))], hout if hidden else hin)

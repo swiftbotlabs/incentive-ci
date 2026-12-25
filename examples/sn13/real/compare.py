@@ -11,6 +11,7 @@ import sys
 
 
 def keyed(rows):
+    rows = rows["rows"] if isinstance(rows, dict) else rows          # the recorded files are from before the schema version
     seen, out = {}, {}
     for r in rows:
         k = (r["case"], r["strategy"])

@@ -8,7 +8,7 @@ import sys
 out = sys.argv[1]
 pt, rt = (sys.argv[2:4] + ["port", "real"])[:2] if len(sys.argv) > 2 else ("port", "real")
 load = lambda kind, tag: json.load(open(os.path.join(out, f"{kind}-{tag}.json")))
-rows_p, rows_r = load("rows", pt), load("rows", rt)
+rows_p, rows_r = (r["rows"] if isinstance(r, dict) else r for r in (load("rows", pt), load("rows", rt)))
 avg_p, avg_r = load("averages", pt), load("averages", rt)
 out_p, out_r = load("outcomes", pt)["outcomes"], load("outcomes", rt)["outcomes"]
 lines = ["| case | strategy | hotkeys | port | Synth's own code |", "|---|---|---|---|---|"]
