@@ -46,9 +46,11 @@ def test_relay_earns_less_than_honest(incentive):
     assert r.per_hotkey("relay") < 0.5 * r.per_hotkey("honest")
 
 
-@pytest.mark.xfail(strict=True, reason="KNOWN, template defaults (sample_size 50, moving_average_alpha 0.1): weights are set "
-                   "from an EMA of random samples, so identical honest miners get very different shares from sampling luck alone")
-@pytest.mark.parametrize("validators", [1, 8])
+LUCK = pytest.mark.xfail(strict=True, reason="KNOWN, template defaults (sample_size 50, moving_average_alpha 0.1): weights are set "
+                         "from an EMA of random samples, so identical honest miners get very different shares from sampling luck alone")
+
+
+@pytest.mark.parametrize("validators", [pytest.param(1, marks=LUCK), pytest.param(8, marks=LUCK)])     # one mark per case
 def test_identical_miners_get_similar_shares(incentive, validators):
     """256 identical honest miners, the template's default sample size and alpha, weights read after 1,000 steps."""
     t = Template()                                   # template defaults: sample_size 50, alpha 0.1

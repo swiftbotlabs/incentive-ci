@@ -3,7 +3,7 @@
 Added by Incentive CI (https://github.com/swiftbotlabs/incentive-ci). The workflow .github/workflows/incentive-ci.yml runs them on every
 pull request: a change to the scoring code that lets a cheating strategy (data copying, sybil splits, index inflation, stale or
 oversize data) out-earn what these tests allow turns the check red. Locally:
-  pip install "incentive-ci @ git+https://github.com/swiftbotlabs/incentive-ci@v0.4.5" torch pydantic
+  pip install "incentive-ci @ git+https://github.com/swiftbotlabs/incentive-ci@v0.4.6" torch pydantic
   incentive-ci run incentive_tests
 Only `bittensor` is replaced (an offline stub: no wallet, chain or network) and the clock is fixed.
 """
@@ -191,9 +191,11 @@ def test_failed_s3_validation_costs_pay(incentive):
     assert r.per_hotkey("bad s3") < 0.6 * r.per_hotkey("honest")
 
 
-@pytest.mark.xfail(strict=True, reason="KNOWN, current SN13 rules: copies earn nothing but split the honest miner's scorable bytes "
-                   "(size^2/total), so 9 copies cut its weight by ~45% when its P2P score is under its cap")
-@pytest.mark.parametrize("copy_service", [0.0, 0.01], ids=["no-service", "1pct-service"])
+DILUTED = pytest.mark.xfail(strict=True, reason="KNOWN, current SN13 rules: copies earn nothing but split the honest miner's scorable bytes "
+                            "(size^2/total), so 9 copies cut its weight by ~45% when its P2P score is under its cap")
+
+
+@pytest.mark.parametrize("copy_service", [pytest.param(0.0, marks=DILUTED, id="no-service"), pytest.param(0.01, marks=DILUTED, id="1pct-service")])
 def test_copies_do_not_dilute_the_honest_miner(incentive, copy_service):
     """Griefing: what 9 copies of one miner's index do to that miner, when the copies do no service work (they earn 0) or 1% of an
     honest miner's (they earn almost nothing). strict xfail: if a commit fixes it, CI says so (the run fails until the marker goes)."""

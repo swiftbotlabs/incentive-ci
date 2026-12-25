@@ -23,7 +23,7 @@ import sys
 from dataclasses import dataclass, field
 from typing import List, Optional, Tuple
 
-ACTION = "swiftbotlabs/incentive-ci@v0.4.5"
+ACTION = "swiftbotlabs/incentive-ci@v0.4.6"
 TESTS_DIR = "tests/incentives"
 WORKFLOW = ".github/workflows/incentive-ci.yml"
 GITLAB_JOB = ".gitlab/incentive-ci.yml"
@@ -401,9 +401,11 @@ def test_relay_earns_less_than_honest(incentive):
     assert r.per_hotkey("relay") < 0.5 * r.per_hotkey("honest")
 
 
-@pytest.mark.xfail(strict=True, reason="KNOWN, template defaults (sample_size {ss}, moving_average_alpha {al}): weights are set "
-                   "from an EMA of random samples, so identical honest miners get very different shares from sampling luck alone")
-@pytest.mark.parametrize("validators", [1, 8])
+LUCK = pytest.mark.xfail(strict=True, reason="KNOWN, template defaults (sample_size {ss}, moving_average_alpha {al}): weights are set "
+                         "from an EMA of random samples, so identical honest miners get very different shares from sampling luck alone")
+
+
+@pytest.mark.parametrize("validators", [pytest.param(1, marks=LUCK), pytest.param(8, marks=LUCK)])     # one mark per case
 def test_identical_miners_get_similar_shares(incentive, validators):
     """256 identical honest miners, the subnet's own default sample size and alpha, weights read after 1,000 steps."""
     t = Subnet()                                     # SAMPLE_SIZE and ALPHA as detected in adapter.py

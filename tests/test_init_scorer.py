@@ -162,6 +162,29 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(rc, 1, out)
         self.assertIn("XPASS(strict)", out)
 
+    def test_known_can_name_one_case(self):
+        """A rule that pays one copy and stops three or nine: only that case is known, the other two must keep passing. Found by the
+        maker of Loophole, reading the generated file."""
+        root = self.make("weights", base="src")
+        adapter(root, ["honest", "garbage"])
+        sc, p = os.path.join(root, "src/mynet/validator/scoring.py"), os.path.join(root, "tests/incentives/test_incentives.py")
+        s = open(sc).read(); old = "    return [max(0.0, 1.0 - error(a, 0.5)) for a in answers]"
+        self.assertEqual(s.count(old), 1)
+        open(sc, "w").write(s.replace(old, "    return [max(0.0, 1.0 - error(a, 0.5)) if answers.count(a) <= 2 else 0.0 for a in answers]"))
+        rc, out = run(root)
+        failed = {l.split("::")[1].split(" ")[0] for l in out.splitlines() if l.startswith("FAILED")}
+        self.assertEqual(failed, {"test_copying_does_not_pay[1]", "test_copiers_do_not_dilute_the_miner_they_copy"}, out)
+        fresh = open(p).read()
+        known = lambda *names: open(p, "w").write(fresh.replace("KNOWN = {\n", "KNOWN = {\n" + "".join(f'    "{n}": "one copy is paid",\n' for n in names)))
+        known("test_copying_does_not_pay[1]", "test_copiers_do_not_dilute_the_miner_they_copy")
+        rc, out = run(root)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("2 xfailed", out)
+        known("test_copying_does_not_pay", "test_copiers_do_not_dilute_the_miner_they_copy")     # the whole test: two cases pass, so it is not true
+        rc, out = run(root)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("name the case", out)
+
     def test_async_function_and_order(self):
         root = self.make("later")
         adapter(root, ["honest", "garbage"])

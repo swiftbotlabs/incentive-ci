@@ -157,7 +157,8 @@ Positive control: incentive-ci run {TESTS_DIR} --mutate scorer:equal_pay (every 
 Which of your rules does no test guard? List them in mutations.py, then: incentive-ci mutants {TESTS_DIR}
 
 A failure on the first run is a finding about the scoring rules. Fix the rule, or write it in KNOWN with the reason: it then runs as a
-strict xfail, and the check goes red on the day the behaviour changes.
+strict xfail, and the check goes red on the day the behaviour changes. A test that runs for several values has one name per case, as in
+the report: test_copying_does_not_pay[1].
 """
 import os
 
@@ -169,6 +170,7 @@ from .adapter import subnet
 
 KNOWN = {{
     # "test_copiers_do_not_dilute_the_miner_they_copy": "why this is accepted for now",
+    # "test_copying_does_not_pay[1]": "one case of a test: a single copy is paid, 3 and 9 are not",
 }}
 ROUNDS = 60
 
@@ -182,9 +184,13 @@ if os.environ.get("INCENTIVE_CI_MUTATION") == "scorer:equal_pay":
 
 @pytest.fixture(autouse=True)
 def _known(request):
-    name = getattr(request.node, "originalname", None) or request.node.name
-    if name in KNOWN:
-        request.node.add_marker(pytest.mark.xfail(strict=True, reason="KNOWN: " + KNOWN[name]))
+    case = request.node.name                             # "test_x[1]" where a test runs for several values, else "test_x"
+    test = case.split("[")[0]
+    if case in KNOWN:
+        request.node.add_marker(pytest.mark.xfail(strict=True, reason="KNOWN: " + KNOWN[case]))
+    elif test in KNOWN:                                  # the whole test: every case of it has to fail
+        only = f" (does only a part of the cases fail? then name the case in KNOWN, like {{case}})" if case != test else ""
+        request.node.add_marker(pytest.mark.xfail(strict=True, reason="KNOWN: " + KNOWN[test] + only))
 
 
 def run(incentive, label, rounds=ROUNDS, **miners):

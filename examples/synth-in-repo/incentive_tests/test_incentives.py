@@ -4,7 +4,7 @@ Added by Incentive CI (https://github.com/swiftbotlabs/incentive-ci). The workfl
 pull request: a change to the scoring that lets a cheap strategy (never answering, garbage answers, joining late, skipping hard days)
 out-score what these tests allow, or stops CRPS from ranking a calibrated forecaster first, turns the check red. Locally:
 
-  pip install "incentive-ci @ git+https://github.com/swiftbotlabs/incentive-ci@v0.4.5" numpy pandas properscoring pydantic
+  pip install "incentive-ci @ git+https://github.com/swiftbotlabs/incentive-ci@v0.4.6" numpy pandas properscoring pydantic
   incentive-ci run incentive_tests
 Only `bittensor` and four
 infrastructure modules (logging decorator, database models, data handler, price feed) are replaced.

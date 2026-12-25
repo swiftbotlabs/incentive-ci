@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: swiftbotlabs/incentive-ci@v0.4.5
+      - uses: swiftbotlabs/incentive-ci@v0.4.6
         with:
           path: incentive_tests
           python-version: "3.12"
