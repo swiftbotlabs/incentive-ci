@@ -11,6 +11,7 @@ from typing import List
 import pytest
 
 from .core import Economics, Result, simulate
+from .mutants import test_name
 from .scorer import install_edit
 
 install_edit()                              # only with `--mutate own:NAME`: before any conftest.py is imported
@@ -89,7 +90,7 @@ def _github_page(tr, econ) -> None:
     result can be read without opening the log."""
     if os.environ.get("GITHUB_ACTIONS") != "true":
         return
-    failed = [(r.nodeid.split("::", 1)[-1], r) for r in tr.stats.get("failed", []) + tr.stats.get("error", [])]
+    failed = [(test_name(r.nodeid), r) for r in tr.stats.get("failed", []) + tr.stats.get("error", [])]
     for name, r in failed:
         crash = getattr(getattr(r, "longrepr", None), "reprcrash", None)
         why = crash.message.splitlines()[0] if crash and crash.message else str(getattr(r, "longrepr", "")).strip()[:200] or "failed"

@@ -16,6 +16,7 @@ from __future__ import annotations
 import ast
 import importlib
 import os
+import re
 from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional
 
@@ -52,6 +53,19 @@ def load(prefix: str) -> List[Entry]:
     if mod:
         importlib.import_module(mod)
     return [e for n, e in REGISTRY.items() if n.split(":", 1)[0] == prefix]
+
+
+_TEST = re.compile(r"\.py::(.*)$")
+_NAME = re.compile(r"[^\s\[]+(?:\[.*?\])?(?= - |$)")
+
+
+def test_name(line: str) -> str:
+    """The test's name in a pytest id or in a "FAILED <id> - <why>" line. What comes before ".py::" is a path and can hold anything: spaces,
+    and for a file outside pytest's root on Windows also a drive and "::" ("C::Users::me::test_a.py::test_b")."""
+    m = _TEST.search(line)
+    rest = m.group(1) if m else line.split("::", 1)[-1]
+    n = _NAME.match(rest)
+    return n.group(0) if n else rest
 
 
 class BadList(ValueError):

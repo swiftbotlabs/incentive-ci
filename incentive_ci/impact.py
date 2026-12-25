@@ -88,5 +88,5 @@ def main(a):
     except NoTable as e: print(f"incentive-ci impact: {e}", file=sys.stderr); return 2
     print(t)
     if a.md:
-        with open(a.md, "a") as f: f.write(t + "\n")
+        with open(a.md, "a", encoding="utf-8") as f: f.write(t + "\n")
     return 0

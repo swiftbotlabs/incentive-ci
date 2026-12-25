@@ -57,7 +57,7 @@ one 200 MB bucket vs no data       oversize             1   0.00490     0.00490 
 21 passed, 2 xfailed
 ```
 
-Suites (run 25 Dec 2026 at v0.4.4): tool tests `pytest tests` -> 103 passed, 2 skipped (the skipped tests are the
+Suites (run 25 Dec 2026 at v0.4.4): tool tests `pytest tests` -> 105 passed, 2 skipped (the skipped tests are the
 yuma-simulation bridge, which pass with yuma-simulation installed); SN13 -> 21 passed, 2 xfailed (also on SN13's own code,
 `examples/sn13/real/`); Synth -> 6 passed, 2 xfailed; subnet template (run `examples/subnet_template/fetch.sh` first) -> 2 passed,
 3 xfailed (in CI).

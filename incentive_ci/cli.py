@@ -26,7 +26,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import re
 import subprocess
 import sys
 
@@ -101,8 +100,6 @@ def run(a, rest) -> int:
     return int(pytest.main(_pytest_args(a.path, a.economics, a.json) + rest))
 
 
-_FAILED = re.compile(r"^FAILED (\S+)")
-_XFAIL = re.compile(r"^XFAIL (\S+)")
 
 
 def _one(path: str, name: str | None):
@@ -113,8 +110,8 @@ def _one(path: str, name: str | None):
     cmd = [sys.executable, "-m", "incentive_ci.cli", "run", path, "-rfEx", "--tb=no"]
     p = subprocess.run(cmd, env=env, capture_output=True, text=True)
     lines = p.stdout.splitlines()
-    failed = [m.group(1).split("::", 1)[-1] for m in map(_FAILED.match, lines) if m]
-    xfailed = [m.group(1).split("::", 1)[-1] for m in map(_XFAIL.match, lines) if m]
+    from .mutants import test_name
+    failed, xfailed = ([test_name(x[len(word):]) for x in lines if x.startswith(word)] for word in ("FAILED ", "XFAIL "))
     return p.returncode, failed, xfailed, p.stdout + p.stderr
 
 
@@ -174,7 +171,7 @@ def mutants(a) -> int:
     text = "\n".join(lines)
     print(text)
     if a.md:
-        with open(a.md, "w") as f:
+        with open(a.md, "w", encoding="utf-8") as f:
             f.write(text + "\n")
     return 1 if bad else 0
 

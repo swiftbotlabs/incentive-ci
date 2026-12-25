@@ -42,6 +42,21 @@ class TestMutationReport(unittest.TestCase):
         self.assertIn("| `demo:break` | breaks the rule | demo.py L1 | caught | test_rule |", out)
         self.assertIn("1 of 2 mutations caught.", out)
 
+    def test_a_folder_with_spaces(self):
+        new = os.path.join(self.dir, "John Doe - work", "demo")
+        os.makedirs(os.path.dirname(new))
+        os.rename(self.path, new)
+        self.path = new
+        self.assertIn("| caught | test_rule |", self.report()[1])
+
+    def test_names_out_of_any_path(self):
+        for line, name in {"FAILED C::Users::runneradmin::AppData::Local::Temp::t::demo::test_demo.py::test_rule - assert 1": "test_rule",
+                           "FAILED C:\\Users\\John Doe\\demo\\test_demo.py::test_rule - AssertionError: a::b - c": "test_rule",
+                           "C:/Users/me/test_demo.py::TestIt::test_rule": "TestIt::test_rule",
+                           "XFAIL ../a b/test_demo.py::test_rule[2 - x y] - KNOWN: why": "test_rule[2 - x y]",
+                           "test_demo.py::test_rule[no-service]": "test_rule[no-service]", "test_rule": "test_rule"}.items():
+            self.assertEqual(mutants.test_name(line), name, line)
+
     def test_known_survivor_passes(self):
         rc, out = self.report("--known", "demo:noop")
         self.assertEqual(rc, 0)
