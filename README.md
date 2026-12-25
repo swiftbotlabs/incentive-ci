@@ -57,7 +57,7 @@ one 200 MB bucket vs no data       oversize             1   0.00490     0.00490 
 21 passed, 2 xfailed
 ```
 
-Suites (run 25 Dec 2026 at v0.4.4): tool tests `pytest tests` -> 105 passed, 2 skipped (the skipped tests are the
+Suites (run 25 Dec 2026 at v0.4.4): tool tests `pytest tests` -> 106 passed, 2 skipped (the skipped tests are the
 yuma-simulation bridge, which pass with yuma-simulation installed); SN13 -> 21 passed, 2 xfailed (also on SN13's own code,
 `examples/sn13/real/`); Synth -> 6 passed, 2 xfailed; subnet template (run `examples/subnet_template/fetch.sh` first) -> 2 passed,
 3 xfailed (in CI).
@@ -75,6 +75,9 @@ All of them, the miss included: [examples/mainnet/RESULTS.md](https://github.com
 That is one moment on 25 December. Over a week, not every epoch matches: on SN13, one epoch every three hours from 17 to 25 December, **54 of 61**
 match, and the other seven are off by at most 0.03% of the total ([OVER_TIME.md](https://github.com/swiftbotlabs/incentive-ci/blob/main/examples/mainnet/OVER_TIME.md), cause not found). Earlier it does not hold:
 the six epochs we looked at from 3 to 12 December all miss by 0.2%, the two from 14 and 15 December match.
+
+**A side question, settled with the same reader:** does burning miner pay cost a subnet its share of the emission? The documentation says yes in one place and no in another. On
+chain, yes until 15 December 2026, and no since runtime 506 ([measured at twelve blocks](https://github.com/swiftbotlabs/incentive-ci/blob/main/examples/mainnet/emission/README.md)).
 
 **2. Real scores.** SN13's validators publish their logs. `examples/sn13/live/read_log.py` turns one into numbers per miner, and nothing else:
 the logs also hold other people's posts. For one validator on 24 and 25 December, 32 weight settings with
