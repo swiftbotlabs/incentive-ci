@@ -21,8 +21,9 @@ install (no heavy deps) and matched block 9799654". They also found it silent fo
 neither SN13 nor the template. v0.4.3, 24 minutes later, fixed those three: "night and day difference".
 At their request we then ran GlassBox's own scoring code against scripted miners (we were auditor and miner there: our own miner, uid 5, entered two rounds, had no answer in time in the first and scored 0.97 in the second). One operator who sent the same answer from ten hotkeys took 71% of
 the pay instead of 20%, against four equally good miners. The maintainer had a fix live on the testnet validator 15 minutes after our report. We measured it
-again: identical answers now stay at 20%. Small edits to the answer still got around that; their v0.8.0, the same day, caught all nine kinds we had
-sent. That closes those nine, not every possible edit.
+again: identical answers now stay at 20%. Small edits to the answer still got around that; their v0.8.0 followed the same day, and we tested that too. In
+[their own words](https://github.com/KINGots7/glassbox-subnet/blob/4e40dd9c15d828627dd9cb69663a7be22bd19dbf/docs/PITCH.md#L150-L156): "Swift Bot Labs retested v0.8.0. All nine of their earlier edits now share one payment, and the average
+survives a restart." That closes those nine, not every possible edit.
 
 Two live subnets ship as examples, each with a port that cites its source lines and an adapter that runs the subnet's own code: SN13 Data
 Universe, and Synth (SN50) in one of its competitions, Crypto 24h. A subnet adds the suite with a test folder and one CI file.
