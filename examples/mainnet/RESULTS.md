@@ -1,14 +1,15 @@
-# 72 of 73 mainnet epochs match
+# 77 of 78 mainnet epochs match
 
-Epochs at or just before block 9798868 (25 December 2026). Every subnet with at least 2 paid miners and at least 2 validator permits at this block; its newest epoch at or before this block. The chain has 129 subnets; the other
-56 did not meet the rule (47 pay fewer than two miners, 9 have fewer than two validators with a permit) and were not run. A match: for every miner, our share and the paid share differ by at
+Epochs at or just before block 9798868 (25 December 2026). Every subnet with at least 2 paid miners and at least 2 validator permits at this block; its newest epoch at or before this block. The chain has 143 subnets with the root
+subnet; 55 pay fewer than two miners, 10 more have fewer than two validators with a permit, and were not run. A match: for every miner, our share and the paid share differ by at
 most 3/65535 (4.6e-5 of the total). The chain cuts shares to steps of 1/65535, so about one step is expected even when both agree exactly.
 
-- 4128 paid miners compared.
-- The harder part: in 46 subnets the validators disagree with each other (two or more different weight lists). There, 45 of 46 match. In the other 27 all
+- 4171 paid miners compared.
+- The harder part: in 47 subnets the validators disagree with each other (two or more different weight lists). There, 46 of 47 match. In the other 31 all
   counted validators say the same or only one counts, so a match says little about the median.
 - Not a match: subnet 51, 5.03e-05 (uid 210), 3.3 steps against a limit of 3. Cause not found.
-- The default of our releases up to v0.3.0 (median normalised first) would have missed 29 of 73, by up to 2.1e-03. v0.4.0 uses the plain median.
+- Subnets 131, 132, 137, 140, 141 were added after the first run: our first list stopped at subnet 129 by mistake.
+- The default of our releases up to v0.3.0 (median normalised first) would have missed 30 of 78, by up to 2.1e-03. v0.4.0 uses the plain median.
 
 | subnet | epoch block | validators | different lists | paid miners | largest difference | in steps | result | old default |
 |---|---|---|---|---|---|---|---|---|
@@ -85,3 +86,8 @@ most 3/65535 (4.6e-5 of the total). The chain cuts shares to steps of 1/65535, s
 | 125 | 9798822 | 11 | 1 | 4 | 1.2e-05 | 0.8 | match | 3.0e-05 |
 | 127 | 9798820 | 8 | 1 | 6 | 8.6e-06 | 0.6 | match | 1.3e-05 |
 | 128 | 9798819 | 11 | 4 | 2 | 8.3e-06 | 0.5 | match | 1.0e-05 |
+| 131 | 9798511 | 2 | 1 | 2 | 9.5e-06 | 0.6 | match | 1.5e-05 |
+| 132 | 9798687 | 2 | 1 | 32 | 1.3e-05 | 0.8 | match | 8.2e-05 |
+| 137 | 9798696 | 2 | 1 | 4 | 1.1e-05 | 0.7 | match | 1.1e-05 |
+| 140 | 9798731 | 3 | 1 | 3 | 1.3e-05 | 0.8 | match | 8.7e-06 |
+| 141 | 9798683 | 2 | 2 | 2 | 9.7e-06 | 0.6 | match | 1.1e-05 |

@@ -1,7 +1,7 @@
 {
  "block": 9798868,
  "rule": "every subnet with at least 2 paid miners and at least 2 validator permits at this block; its newest epoch at or before this block",
- "subnets_on_chain": 129,
+ "subnets_on_chain": 143,
  "netuids": [
   1,
   2,
@@ -75,6 +75,20 @@
   123,
   125,
   127,
-  128
- ]
+  128,
+  131,
+  132,
+  137,
+  140,
+  141
+ ],
+ "added_later": [
+  131,
+  132,
+  137,
+  140,
+  141
+ ],
+ "under_two_paid": 55,
+ "under_two_permits": 10
 }

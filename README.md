@@ -13,7 +13,7 @@ Unit tests check that scoring code runs. These tests check whom it pays: scripte
 splits, index inflaters, idle or late hotkeys, garbage answers) go through the subnet's own scoring rules offline, and a pull request
 that breaks one of the payment rules the suite holds turns red. It covers the cheats written for each subnet, not every possible one.
 
-**Checked on mainnet:** our consensus step matches 72 of 73 real epochs, and `incentive-ci impact` shows what a change would do to real
+**Checked on mainnet:** our consensus step matches 77 of 78 real epochs, and `incentive-ci impact` shows what a change would do to real
 miners ([Real miners](#real-miners-what-a-scoring-change-does-to-them)).
 
 Two live subnets ship as examples, each with a port that cites its source lines and an adapter that runs the subnet's own code: SN13 Data
@@ -59,8 +59,9 @@ yuma-simulation bridge, which pass with yuma-simulation installed); SN13 -> 21 p
 Scripted miners show whether a cheat can pay. These three commands use what really happened.
 
 **1. Does our consensus step agree with the chain?** `incentive-ci epoch --netuid 13` reads one real mainnet epoch from a public archive node
-(no key, about 10 seconds) and compares what the chain paid with what our step pays on the same inputs. For 73 subnets, chosen by a
-rule that anyone can apply again (`examples/mainnet/check_list.py`), **72 match and one misses narrowly** (subnet 51, cause not found); 4,128 paid miners.
+(no key, about 10 seconds) and compares what the chain paid with what our step pays on the same inputs. For 78 subnets, every one
+that meets a rule anyone can apply again (`examples/mainnet/check_list.py`), **77 match and one misses narrowly** (subnet 51, cause not found);
+4,171 paid miners.
 All of them, the miss included: [examples/mainnet/RESULTS.md](examples/mainnet/RESULTS.md).
 This holds for the present chain. On SN13 the step matched at runtime versions 508, 600 and 602; at 498 and 499 (early December) it was off by
 0.2 to 0.3% of the total, at 502 by 0.006%.
@@ -175,7 +176,7 @@ untouched), and runs the generated suite end to end on a miniature subnet.
 > rules at commit `588031c` (`incentive_ci/ports/sn13.py`), run offline with a simplified consensus step. The same suite also runs on
 > SN13's own scoring code, unmodified, in a sandbox (`examples/sn13/real/`): every test outcome and every share is the same, and raw
 > weights agree to 8.2e-8. The first such run found one rule the port lacked (the 128 MB bucket limit), now ported and tested. The consensus
-> step has been checked against 73 real mainnet epochs, 72 match ([examples/mainnet](examples/mainnet/RESULTS.md)). The miners in these
+> step has been checked against 78 real mainnet epochs, 77 match ([examples/mainnet](examples/mainnet/RESULTS.md)). The miners in these
 > tests are scripted; real miners' numbers are used only in "Real miners" above. See "Port vs live" below. Synth (SN50) has the same pair: a port pinned to Synth's own published tests, and
 > an adapter over Synth's own functions (section "Synth (SN50)").
 
@@ -220,7 +221,7 @@ hackathon. It is not in this repository and is not part of what we ask judges to
 | 23-24 Dec | Testnet run on our own subnet (netuid 764) and a read-only comparison with 11 other testnet subnets | `examples/testnet` |
 | 24-25 Dec | v0.4.0: the chain's plain median as the default; tests and mutations for eight weakened rules; pull requests from forks checked by the generated CI files; failures named on the run page; replay of Synth's own scoring changes | `examples/synth/real/replay.py`, `docs/` |
 
-| 25 Dec | Mainnet: `incentive-ci epoch` and 73 epochs, 72 match; real miners' scores rebuilt from a validator's public log; `incentive-ci impact`; the padding check on SN13's own validation code at three releases | `examples/mainnet/`, `examples/sn13/live/`, `examples/sn13/real/padding.py` |
+| 25 Dec | Mainnet: `incentive-ci epoch` and 78 epochs, 77 match; real miners' scores rebuilt from a validator's public log; `incentive-ci impact`; the padding check on SN13's own validation code at three releases | `examples/mainnet/`, `examples/sn13/live/`, `examples/sn13/real/padding.py` |
 
 Not built yet: pull requests to other teams' subnets. See "Status".
 
