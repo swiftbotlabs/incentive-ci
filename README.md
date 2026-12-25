@@ -21,7 +21,8 @@ install (no heavy deps) and matched block 9799654". They also found it silent fo
 neither SN13 nor the template. v0.4.3, 24 minutes later, fixed those three: "night and day difference".
 At their request we then ran GlassBox's own scoring code against scripted miners (we were auditor and miner there: our own miner, uid 5, entered two rounds, had no answer in time in the first and scored 0.97 in the second). One operator who sent the same answer from ten hotkeys took 71% of
 the pay instead of 20%, against four equally good miners. The maintainer had a fix live on the testnet validator 15 minutes after our report. We measured it
-again: identical answers now stay at 20%. Small edits to the answer still get around it; the next check is on its way.
+again: identical answers now stay at 20%. Small edits to the answer still got around that; their v0.8.0, the same day, caught all nine kinds we had
+sent. That closes those nine, not every possible edit.
 
 Two live subnets ship as examples, each with a port that cites its source lines and an adapter that runs the subnet's own code: SN13 Data
 Universe, and Synth (SN50) in one of its competitions, Crypto 24h. A subnet adds the suite with a test folder and one CI file.
@@ -275,10 +276,10 @@ hackathon. It is not in this repository and is not part of what we ask judges to
 | 18 Dec | Release `v0.3.0`; kits and `init` pin it | `867b5cc`, `0ec303a` |
 | 23-24 Dec | Testnet run on our own subnet (netuid 764) and a read-only comparison with 11 other testnet subnets | `examples/testnet` |
 | 24-25 Dec | v0.4.0: the chain's plain median as the default; tests and mutations for eight weakened rules; pull requests from forks checked by the generated CI files; failures named on the run page; replay of Synth's own scoring changes | `examples/synth/real/replay.py`, `docs/` |
-
 | 25 Dec | Mainnet: `incentive-ci epoch` and 78 epochs, 77 match; real miners' scores rebuilt from a validator's public log; `incentive-ci impact`; the padding check on SN13's own validation code at three releases | `examples/mainnet/`, `examples/sn13/live/`, `examples/sn13/real/padding.py` |
-| 25 Dec | v0.4.4 after a test on Windows: one connection for all requests (15 to 6 seconds here), the verdict in `--json`, `--version`, a Windows job in CI | `incentive_ci/epoch.py`, `.github/workflows/ci.yml` |
 | 25 Dec | v0.4.3 after feedback from an outside team: status lines, explained output and `-v`, testnet, `init --scorer` for any layout, mutations for your own scoring file | `incentive_ci/scorer.py`, `incentive_ci/init_scorer.py`, `tests/test_init_scorer.py` |
+| 25 Dec | v0.4.4 after a test on Windows: one connection for all requests (15 to 6 seconds here), the verdict in `--json`, `--version`, a Windows job in CI | `incentive_ci/epoch.py`, `.github/workflows/ci.yml` |
+| 25 Dec | v0.4.5: `run --json` carries a schema version, so other tools can read it safely (Subnet Red Team Kit already ships an importer for it), and `epoch` counts its requests on slow connections | `incentive_ci/pytest_plugin.py`, `incentive_ci/epoch.py`, `tests/test_init_scorer.py` |
 
 Not built yet: pull requests to other teams' subnets. See "Status".
 
@@ -545,7 +546,7 @@ team has adopted the kit yet.
 ## Status
 Working prototype, `v0.4.5`. Everything listed in "Built during the hackathon" above is done and in CI. Next, before the final
 submission (19 January 2027): get a first
-outside team running the check on its own repository (we open a pull request only where a team asks for it). It will be added to the table above only once it is done.
+outside team running the check in its own repository's CI (we open a pull request only where a team asks for it). It will be added to the table above only once it is done.
 
 ## Credits
 SN13 Data Universe by Macrocosmos (MIT), read for the port and not vendored; its scoring code is executed only by `examples/sn13/real/`,
