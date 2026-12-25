@@ -6,12 +6,12 @@ SN13's validators publish their logs. Each time one sets weights it prints the w
 every miner's score. We keep only numbers per uid; the log also holds other people's posts, so never store or publish the log itself.
 
 The parts, and where each comes from:
-- raw (P2P bytes after weighting): the miner's last "score breakdown" line; P2P credibility, S3 boost and credibility: the table.
-- on-demand boost and credibility: the last od_* event or breakdown line; the table cuts long numbers.
+- raw (P2P bytes after weighting): the miner's last "score breakdown" line. Credibilities and boosts: the table. It cuts long numbers to
+  seven digits; their length comes from the miner's last own line. On-demand credibility: the last od_* event (six decimals).
 - coverage (the multiplier for miners that skip on-demand jobs): printed only when it changes. Where these logs never print it, it is worked
   out from the printed weight and marked "derived"; such a miner matches by construction and is NOT counted in the check.
 The check: our score from the parts, turned into weights as the validator does it (sum to one, 70% to the owner), against the printed list."""
-import argparse, json, re
+import argparse, json, math, re
 EXP, SCALE, BURN = 2.5, 0.05, 0.7
 CLEAN = re.compile(r"\x1b\[[0-9;]*m"); STAMP = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)")
 BREAK = re.compile(r"Miner (\d+) score breakdown: P2P=\d+ \(raw=(\d+), cred=([\d.]+)\), S3=\d+ \(boost=(\d+), cred=([\d.]+)\).*?OD=\d+ \(boost=(\d+), cred=([\d.]+)\)")
@@ -25,6 +25,13 @@ def score(m, coverage=None):
     s3 = min(m["s3_boost"], 2 * od) * m["s3_cred"] ** EXP if od > 0 else 0.0
     p2p = m["raw"] * SCALE * m["p2p_cred"] ** EXP
     return (min(p2p, s3 + od) if s3 + od > 0 else 0.0) + s3 + od
+
+
+def cut(cell, older):
+    """a table cell: the number, or, where the table cut it to seven digits ("2682219…"), those digits at the length nearest to the older value"""
+    if "…" not in cell: return float(cell)
+    if not older: return None
+    d = int(cell.rstrip("…")); return float(min((d * 10 ** n for n in range(8)), key=lambda v: abs(math.log(max(v, 1) / older))))      # nearest by ratio: a boost can double between two lines
 
 
 def numbers(lines, k, mark):
@@ -60,8 +67,12 @@ def read(paths):
                     elif x.startswith("│"):
                         c = [v.strip() for v in x.strip("│").split("│")]
                         if len(c) == 8 and c[0].isdigit():
-                            m = dict(get(int(c[0])), p2p_cred=float(c[3]), s3_cred=float(c[5]), **({"s3_boost": int(c[4])} if "…" not in c[4] else {}))
-                            if "od_boost" not in m and "…" not in c[6]: m.update(od_boost=float(c[6]), od_cred=float(c[7]))
+                            m = dict(get(int(c[0])), p2p_cred=float(c[3]), s3_cred=float(c[5])); b, o = cut(c[4], m.get("s3_boost")), cut(c[6], m.get("od_boost"))
+                            if b is None: k_missing = True       # cut, and never seen in full before: we cannot know its length
+                            else: m["s3_boost"] = b; k_missing = False
+                            if o is not None:
+                                m["od_boost"] = o; m.setdefault("od_cred", float(c[7]))
+                            if k_missing or o is None: m.pop("od_boost", None)      # reported as "no parts"
                             m.setdefault("raw", 0); r["miners"][int(c[0])] = m
                     if "Finished setting weights" in x: break
                     q += 1
