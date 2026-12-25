@@ -22,7 +22,7 @@ import sys
 from dataclasses import dataclass, field
 from typing import List, Optional, Tuple
 
-ACTION = "swiftbotlabs/incentive-ci@v0.4.1"
+ACTION = "swiftbotlabs/incentive-ci@v0.4.2"
 TESTS_DIR = "tests/incentives"
 WORKFLOW = ".github/workflows/incentive-ci.yml"
 GITLAB_JOB = ".gitlab/incentive-ci.yml"

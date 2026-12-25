@@ -3,24 +3,24 @@
 **In our fork of SN13 Data Universe, one changed line paid a data copier a third of what the miner it copied earned. This tool turned
 that pull request red.**
 
-[Demo video](https://youtu.be/vIJtHOcAJP8) | [the pull request](https://github.com/swiftbotlabs/data-universe/pull/1) |
+[**Try it in your browser**](https://apps.swiftbotlab.workers.dev/incentive-ci/) | [Demo video](https://youtu.be/vIJtHOcAJP8) | [the pull request](https://github.com/swiftbotlabs/data-universe/pull/1) |
 [red run](https://github.com/swiftbotlabs/data-universe/actions/runs/50313106654) |
 [green run](https://github.com/swiftbotlabs/data-universe/actions/runs/50313561891)
 
-![Pay per hotkey in the demo. Rule in place: copier 0, the miner it copies 0.00744, every other miner 0.00993. Rule changed: copier 0.00248, the miner it copies 0.00743, every other miner 0.00990.](docs/one-line-change.png)
+![Pay per hotkey in the demo. Rule in place: copier 0, the miner it copies 0.00744, every other miner 0.00993. Rule changed: copier 0.00248, the miner it copies 0.00743, every other miner 0.00990.](https://raw.githubusercontent.com/swiftbotlabs/incentive-ci/main/docs/one-line-change.png)
 
 Unit tests check that scoring code runs. These tests check whom it pays: scripted honest and cheating miners (data copiers, sybil
 splits, index inflaters, idle or late hotkeys, garbage answers) go through the subnet's own scoring rules offline, and a pull request
 that breaks one of the payment rules the suite holds turns red. It covers the cheats written for each subnet, not every possible one.
 
 **Checked on mainnet:** our consensus step matches 77 of 78 real epochs, and `incentive-ci impact` shows what a change would do to real
-miners ([Real miners](#real-miners-what-a-scoring-change-does-to-them)).
+miners ([Real miners](https://github.com/swiftbotlabs/incentive-ci/#real-miners-what-a-scoring-change-does-to-them)).
 
 Two live subnets ship as examples, each with a port that cites its source lines and an adapter that runs the subnet's own code: SN13 Data
 Universe, and Synth (SN50) in one of its competitions, Crypto 24h. A subnet adds the suite with a test folder and one CI file.
 Built for the 2026 Bittensor Global Hackathon (Developer Tools & Infrastructure), from 1 December 2026.
 
-Who it is for, how a subnet adopts it and what it costs: [docs/go-to-market.md](docs/go-to-market.md).
+Who it is for, how a subnet adopts it and what it costs: [docs/go-to-market.md](https://github.com/swiftbotlabs/incentive-ci/blob/main/docs/go-to-market.md).
 
 ## Run it (one command)
 
@@ -50,7 +50,7 @@ one 200 MB bucket vs no data       oversize             1   0.00490     0.00490 
 21 passed, 2 xfailed
 ```
 
-Suites (run 25 Dec 2026 at v0.4.1): tool tests `pytest tests` -> 87 passed, 2 skipped (the skipped tests are the
+Suites (run 25 Dec 2026 at v0.4.2): tool tests `pytest tests` -> 87 passed, 2 skipped (the skipped tests are the
 yuma-simulation bridge, which pass with yuma-simulation installed); SN13 -> 21 passed, 2 xfailed (also on SN13's own code,
 `examples/sn13/real/`); Synth -> 6 passed, 2 xfailed; subnet template (run `examples/subnet_template/fetch.sh` first) -> 2 passed,
 3 xfailed (in CI).
@@ -58,13 +58,14 @@ yuma-simulation bridge, which pass with yuma-simulation installed); SN13 -> 21 p
 ## Real miners: what a scoring change does to them
 Scripted miners show whether a cheat can pay. These three commands use what really happened.
 
-**1. Does our consensus step agree with the chain?** `incentive-ci epoch --netuid 13` reads one real mainnet epoch from a public archive node
+**1. Does our consensus step agree with the chain?** `pip install incentive-ci && incentive-ci epoch --netuid 13` reads one real
+mainnet epoch from a public archive node
 (no key, about 10 seconds) and compares what the chain paid with what our step pays on the same inputs. For 78 subnets, every one
 that meets a rule anyone can apply again (`examples/mainnet/check_list.py`), **77 match and one misses narrowly** (subnet 51, cause not found);
 4,171 paid uids (in 31 subnets one of them is the owner's own).
-All of them, the miss included: [examples/mainnet/RESULTS.md](examples/mainnet/RESULTS.md).
+All of them, the miss included: [examples/mainnet/RESULTS.md](https://github.com/swiftbotlabs/incentive-ci/blob/main/examples/mainnet/RESULTS.md).
 That is one moment on 25 December. Over a week, not every epoch matches: on SN13, one epoch every three hours from 17 to 25 December, **54 of 61**
-match, and the other seven are off by at most 0.03% of the total ([OVER_TIME.md](examples/mainnet/OVER_TIME.md), cause not found). Earlier it does not hold:
+match, and the other seven are off by at most 0.03% of the total ([OVER_TIME.md](https://github.com/swiftbotlabs/incentive-ci/blob/main/examples/mainnet/OVER_TIME.md), cause not found). Earlier it does not hold:
 the six epochs we looked at from 3 to 12 December all miss by 0.2%, the two from 14 and 15 December match.
 
 **2. Real scores.** SN13's validators publish their logs. `examples/sn13/live/read_log.py` turns one into numbers per miner, and nothing else:
@@ -106,7 +107,7 @@ never printed had to be worked out from the weight itself, so they would match b
 For a subnet built from opentensor/bittensor-subnet-template, run this in the subnet repository's root:
 
 ```
-pip install "incentive-ci[examples] @ git+https://github.com/swiftbotlabs/incentive-ci@main"
+pip install "incentive-ci[examples]"
 incentive-ci init
 ```
 
@@ -120,11 +121,11 @@ under `src/`), reads the reward function, the validator's `update_scores` (an ov
   and two known weaknesses of the template's rules as strict xfails (relaying pays; identical honest miners get very different
   shares from sampling luck). If your subnet fixed one, the run reports XPASS(strict) and fails: delete that mark and keep the test.
 - `.github/workflows/incentive-ci.yml`: on every pull request (also from a fork) and on push to `main` or `master`,
-  `actions/checkout@v5` and `uses: swiftbotlabs/incentive-ci@v0.4.1` with
+  `actions/checkout@v5` and `uses: swiftbotlabs/incentive-ci@v0.4.2` with
   `path: tests/incentives`.
 
 **On GitLab:** `incentive-ci init --ci gitlab` writes the same `tests/incentives/` files and, instead of the workflow, a GitLab CI job
-`.gitlab/incentive-ci.yml` (merge requests and the default branch, `python:3.12-slim`, installs this repository's `v0.4.1` source archive, runs
+`.gitlab/incentive-ci.yml` (merge requests and the default branch, `python:3.12-slim`, installs this repository's `v0.4.2` source archive, runs
 `incentive-ci run tests/incentives --json incentive-ci.json` and keeps the JSON as an artifact; no variables or tokens used). It adds
 `.gitlab-ci.yml` with one `include:` of that job only if you have none; an existing `.gitlab-ci.yml` is never edited, and init prints
 the two lines to add to it.
@@ -180,7 +181,7 @@ untouched), and runs the generated suite end to end on a miniature subnet.
 > rules at commit `588031c` (`incentive_ci/ports/sn13.py`), run offline with a simplified consensus step. The same suite also runs on
 > SN13's own scoring code, unmodified, in a sandbox (`examples/sn13/real/`): every test outcome and every share is the same, and raw
 > weights agree to 8.2e-8. The first such run found one rule the port lacked (the 128 MB bucket limit), now ported and tested. The consensus
-> step has been checked against 78 real mainnet epochs, 77 match ([examples/mainnet](examples/mainnet/RESULTS.md)). The miners in these
+> step has been checked against 78 real mainnet epochs, 77 match ([examples/mainnet](https://github.com/swiftbotlabs/incentive-ci/blob/main/examples/mainnet/RESULTS.md)). The miners in these
 > tests are scripted; real miners' numbers are used only in "Real miners" above. See "Port vs live" below. Synth (SN50) has the same pair: a port pinned to Synth's own published tests, and
 > an adapter over Synth's own functions (section "Synth (SN50)").
 
@@ -234,7 +235,7 @@ Not built yet: pull requests to other teams' subnets. See "Status".
   build a population of strategies, `incentive.simulate(adapter, population, groups)`, assert on what each strategy earned.
 - **A CLI**: `incentive-ci run <dir> [--economics FILE] [--json FILE] [--mutate NAME]` (exit code is pytest's),
   `incentive-ci mutants <dir>` (the mutation report, below) and `incentive-ci init [PATH] [--force] [--ci github|gitlab]` (adoption, above).
-- **A GitHub Action** (`action.yml`): `uses: swiftbotlabs/incentive-ci@v0.4.1` with `path: <your tests>` (and `install:` for what your
+- **A GitHub Action** (`action.yml`): `uses: swiftbotlabs/incentive-ci@v0.4.2` with `path: <your tests>` (and `install:` for what your
   scoring code imports, e.g. `numpy`). Each failed test is named on the run page and the earnings table is in the job summary. This
   repo's own workflow
   (`.github/workflows/ci.yml`, on push only) runs our own test suite, the mutation report (every catalogued SN13 rule mutation must
@@ -433,7 +434,7 @@ joiner is backfilled with the worst score and cannot skip the start of the windo
 - *Duplicates multiply earnings.* Scoring has no duplicate check: the same model on 3 hotkeys takes 0.5118 instead of 0.2589. The
   registration burn is the only cost.
 
-**Mutation report** (`incentive-ci mutants examples/synth`, [docs/mutation-report-synth.md](docs/mutation-report-synth.md)): **7 of 7
+**Mutation report** (`incentive-ci mutants examples/synth`, [docs/mutation-report-synth.md](https://github.com/swiftbotlabs/incentive-ci/blob/main/docs/mutation-report-synth.md)): **7 of 7
 caught** (softmax sign, miss filled with the best score or with the 75th percentile, no outlier cap, an outlier cap five times higher,
 p95 over capped answers, no new-miner backfill), plus the proposal above.
 
@@ -477,7 +478,7 @@ team has adopted the kit yet.
 - **Not checked yet:** SN13's live validators (defences outside the ported rules, such as S3 validation and OnDemand jobs, are inputs
   here, not modelled); bonds, dividends, liquid alpha and commit-reveal (the incentive step is checked against yuma-simulation's
   Yuma 3 and against testnet epochs, not against mainnet).
-- **Checked on testnet, 23-24 Dec 2026** ([examples/testnet](examples/testnet/README.md)): validators on our own subnet set the weights
+- **Checked on testnet, 23-24 Dec 2026** ([examples/testnet](https://github.com/swiftbotlabs/incentive-ci/blob/main/examples/testnet/README.md)): validators on our own subnet set the weights
   SN13's scorer produced, one of them colluding. In two
   epochs the chain paid the 8 miners the split this tool computes (largest difference 1.5e-5): each copier 0.102, the honest miner they
   copied 0.094, because the colluding validator's stake no longer backs the honest miner in full. In the five before that it paid nobody, and so does this tool on the same inputs. Eleven other testnet subnets also match, one epoch each.
@@ -489,7 +490,7 @@ team has adopted the kit yet.
   nothing about rules the suite does not exercise.
 
 ## Status
-Working prototype, `v0.4.1`. Everything listed in "Built during the hackathon" above is done and in CI. Next, before the final
+Working prototype, `v0.4.2`. Everything listed in "Built during the hackathon" above is done and in CI. Next, before the final
 submission (19 January 2027): get a first
 outside team running the check on its own repository (we open a pull request only where a team asks for it). It will be added to the table above only once it is done.
 
