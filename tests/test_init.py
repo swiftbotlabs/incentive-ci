@@ -178,7 +178,7 @@ class TestWrite(unittest.TestCase):
         with open(self.wf) as f:
             wf = f.read()
         self.assertIn("uses: actions/checkout@v5", wf)
-        self.assertIn("uses: swiftbotlabs/incentive-ci@v0.4.3", wf)
+        self.assertIn("uses: swiftbotlabs/incentive-ci@v0.4.4", wf)
         self.assertIn("path: tests/incentives", wf)
         self.assertIn("on:\n  pull_request:\n  push:\n    branches: [main, master]\n", wf)
 
@@ -212,7 +212,10 @@ class TestWrite(unittest.TestCase):
             victim = os.path.join(outside, "victim.py")
             with open(victim, "w") as f:
                 f.write("keep\n")
-            os.symlink(victim, self.adapter)
+            try:
+                os.symlink(victim, self.adapter)
+            except OSError as e:
+                self.skipTest(f"this system does not allow symlinks here: {e}")      # Windows without developer mode or admin rights
             rc, _, err = run_init(self.root, "--force")
             self.assertEqual(rc, 1)
             self.assertIn("symlink", err)

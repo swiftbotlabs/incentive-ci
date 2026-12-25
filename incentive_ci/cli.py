@@ -190,6 +190,8 @@ def _short(tests) -> str:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="incentive-ci", formatter_class=argparse.RawDescriptionHelpFormatter, epilog=GUIDE,
                                 description="Tests whom a Bittensor subnet's scoring code pays.")
+    from .init import _version
+    p.add_argument("--version", action="version", version=f"incentive-ci {_version()}")
     sub = p.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run", help="run a subnet's incentive tests")
     r.add_argument("path", help="the tests, e.g. tests/incentives (written by: incentive-ci init)")
@@ -215,7 +217,7 @@ def main(argv=None) -> int:
     e.add_argument("--network", default="finney", choices=["finney", "test"], help="finney = mainnet (default), test = testnet (recent epochs only)")
     e.add_argument("--url", default=None, help="another node, e.g. of your own chain (old blocks need an archive node)")
     e.add_argument("-v", "--verbose", action="store_true", help="also show the five miners with the largest differences")
-    e.add_argument("--json", default=None, help="also write what was read here")
+    e.add_argument("--json", default=None, help="write the verdict, the largest difference and everything that was read to this file")
     x = sub.add_parser("impact", help="which real miners gain and lose if the scoring code changes (SN13 only, for now)")
     for f in ("--base-code", "--head-code", "--base", "--head", "--state", "--time", "--md"):
         x.add_argument(f, default=None)

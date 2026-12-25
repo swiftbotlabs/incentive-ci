@@ -1,5 +1,5 @@
 """The published mainnet table, recomputed offline from the stored inputs (examples/mainnet/). A miss has to stay a miss."""
-import contextlib, gzip, io, json, os, unittest
+import contextlib, gzip, http.client, http.server, io, json, os, tempfile, threading, unittest
 from unittest import mock
 
 from incentive_ci import epoch as E
@@ -46,6 +46,29 @@ class MainnetEpochs(unittest.TestCase):
         rows = [l.split() for l in out.split("steps off\n")[1].splitlines()]; c = E.compare(inputs(13))
         self.assertEqual((len(rows), int(rows[0][0])), (5, c["uid"])); self.assertAlmostEqual(abs(float(rows[0][3])) / 65535, c["max_diff"], delta=1e-7)
         self.assertEqual(self.screen(inputs(51))[0], 1)
+
+    def test_json_starts_with_the_result(self):
+        with tempfile.TemporaryDirectory() as t:
+            p = os.path.join(t, "e.json"); self.screen(inputs(51), out=p); d = json.load(open(p)); c = E.compare(inputs(51))
+        self.assertEqual((d["verdict"], d["max_diff"], d["max_diff_uid"], d["limit"]), ("miss", c["max_diff"], c["uid"], E.TOL)); self.assertEqual(E.compare(d)["max_diff"], c["max_diff"])      # still a full input
+
+    def test_one_connection_for_all_requests_and_a_new_one_when_it_was_closed(self):
+        seen = []
+        class H(http.server.BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"])); seen.append(self.client_address); b = b'{"result": 7}'
+                self.send_response(200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+                if len(seen) == 3: self.close_connection = True      # hangs up without saying so, like a node with an idle limit
+            def log_message(self, *a): pass
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            with mock.patch.object(http.client, "HTTPSConnection", http.client.HTTPConnection), mock.patch.object(E.urllib.request, "getproxies", return_value={}):
+                n = E.Node(f"https://127.0.0.1:{srv.server_port}", pause=0); said = []; n.say = said.append
+                self.assertEqual([n.rpc("x", []) for _ in range(5)], [7] * 5)
+                n.con.close()
+        finally: srv.shutdown(); srv.server_close()
+        self.assertEqual((len(seen), len(set(seen)), said), (5, 2, []))
 
     def test_network_option(self):
         from incentive_ci.cli import main

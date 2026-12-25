@@ -8,6 +8,6 @@ Limits: one epoch per subnet, incentive only (no bonds, no dividends), first mec
 
 - [RESULTS.md](RESULTS.md): the table, 77 of 78 match, and the one that does not.
 - [OVER_TIME.md](OVER_TIME.md): one subnet (SN13) over a week, 54 of 61 epochs match, and the seven that do not.
-- One epoch yourself: `incentive-ci epoch --netuid 13 --block 9798868` (about 10 seconds, no key; exit code 0 = match, 1 = miss, 2 = could not be compared).
+- One epoch yourself: `incentive-ci epoch --netuid 13 --block 9798868` (some seconds, no key; exit code 0 = match, 1 = miss, 2 = could not be compared).
 - The whole table again from the chain: `python3 examples/mainnet/run_table.py && python3 examples/mainnet/table.py`. Offline from the stored
   inputs: `pytest tests/test_mainnet_epochs.py`.

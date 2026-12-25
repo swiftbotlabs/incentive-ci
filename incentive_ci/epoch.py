@@ -11,7 +11,7 @@ What is read where (epoch block E):
 - hidden votes still waiting to be opened, at E: a vote does not count for a miner who registered at or after that validator's oldest waiting one.
 Stake is alpha on the subnet + TaoWeight x root stake, after child-key shares moved; a hotkey under StakeThreshold counts as zero.
 Subnets with more than one mechanism: the first one is compared. Incentive only: bonds and dividends are not modelled."""
-import hashlib, json, struct, sys, time, urllib.request
+import hashlib, http.client, json, struct, sys, time, urllib.parse, urllib.request
 from .consensus import yuma_lite
 
 ARCHIVE = "https://archive.chain.opentensor.ai"
@@ -59,13 +59,29 @@ class ReadError(RuntimeError): pass
 
 
 class Node:
-    def __init__(self, url=ARCHIVE, pause=0.4, say=lambda text: None): self.url, self.pause, self.say = url, pause, say
+    def __init__(self, url=ARCHIVE, pause=0.4, say=lambda text: None): self.url, self.pause, self.say, self.con, self.calls, self.began = url, pause, say, None, 0, time.time()
+    def post(self, body):
+        """one connection for all requests: on a slow network a new TLS handshake for each of the 14 requests takes most of the time"""
+        u, head = urllib.parse.urlsplit(self.url), {"Content-Type": "application/json"}
+        if u.scheme != "https" or (u.scheme in urllib.request.getproxies() and not urllib.request.proxy_bypass(u.hostname)):      # behind a proxy: let urllib handle it
+            return urllib.request.urlopen(urllib.request.Request(self.url, body, head), timeout=30).read()
+        reused = self.con is not None
+        try:
+            if not self.con: self.con = http.client.HTTPSConnection(u.hostname, u.port, timeout=30)
+            self.con.request("POST", (u.path or "/") + (f"?{u.query}" if u.query else ""), body, head); r = self.con.getresponse(); out = r.read()
+            if r.status != 200: raise ReadError(f"HTTP {r.status} {r.reason}")
+            return out
+        except Exception as e:
+            if self.con: self.con.close()
+            self.con = None
+            if reused and isinstance(e, ConnectionError): return self.post(body)      # the node had closed the idle connection: open a new one at once
+            raise ReadError(f"connection: {e or type(e).__name__}") if isinstance(e, http.client.HTTPException) else e
     def rpc(self, method, params):
         body = json.dumps({"id": 1, "jsonrpc": "2.0", "method": method, "params": params}).encode()
         for k in range(4):
             time.sleep(self.pause)
             try:
-                r = json.load(urllib.request.urlopen(urllib.request.Request(self.url, body, {"Content-Type": "application/json"}), timeout=30))
+                r = json.loads(self.post(body)); self.calls += 1
                 if "error" in r: raise ReadError(f"{method}: {str(r['error'])[:160]}")
                 return r["result"]
             except (OSError, ValueError, ReadError) as e:
@@ -129,7 +145,7 @@ def read(node, n, block=None):
     q = node.query([key(i, u16(n)) for i in names] + [key("TaoWeight"), key("StakeThreshold"), mk], hin); g = lambda i: q.get(key(i, u16(n)))
     N = num(g("SubnetworkN")); uids = list(range(N)); hidden = num(g("CommitRevealWeightsEnabled"), 1) == 1
     if not N: raise ReadError(f"no subnet {n} at block {E}")
-    node.say(f"block {E}: reading the weights, stakes and pay of {N} hotkeys (about 10 seconds)")
+    node.say(f"block {E}: reading the weights, stakes and pay of {N} hotkeys (about {max(5, round((time.time() - node.began) / node.calls * 12))} seconds at the speed of this connection)")
     q2 = node.query([key(i, u16(n), u16(u)) for u in uids for i in ("Keys", "BlockAtRegistration")], hin)
     hk = [raw(q2[key("Keys", u16(n), u16(u))]) for u in uids]
     qw = node.query([key("Weights", u16(n), u16(u)) for u in uids] + [key("LastUpdate", u16(n))], hout if hidden else hin)
@@ -183,11 +199,11 @@ def differences(d, c, top=5):
 
 def main(netuid, block=None, url=ARCHIVE, out=None, verbose=False):
     say = lambda text: print(f"incentive-ci epoch: {text}", file=sys.stderr, flush=True)      # not on stdout: the result stays easy to parse
-    try: d = read(Node(url, say=say), netuid, block)
+    try: d = read(Node(url, pause=0.15, say=say), netuid, block)
     except ReadError as e: say(e); return 2
-    if out:
-        with open(out, "w") as f: json.dump(d, f)
     c = compare(d)
+    if out:          # the result first, then everything it was calculated from
+        with open(out, "w") as f: json.dump({"verdict": c["verdict"], "max_diff": c["max_diff"], "max_diff_uid": c["uid"], "limit": TOL, "node": url, **d}, f)
     print(f"subnet {netuid}, epoch at block {d['block']}: {c['validators']} validators with {c['distinct_rows']} different weight lists, {c['paid']} paid miners"
           + (f", first of {d['mechanisms']} mechanisms" if d["mechanisms"] > 1 else ""))
     if c["verdict"] in ("match", "miss"):

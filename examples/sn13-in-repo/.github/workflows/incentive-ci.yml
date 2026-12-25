@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: swiftbotlabs/incentive-ci@v0.4.3
+      - uses: swiftbotlabs/incentive-ci@v0.4.4
         with:
           path: incentive_tests
           python-version: "3.12"
@@ -34,7 +34,7 @@ jobs:
         with: {python-version: "3.12"}
       - run: |
           pip install -q torch==2.7.1 pydantic==2.10.6 --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
-          pip install -q "incentive-ci @ git+https://github.com/swiftbotlabs/incentive-ci@v0.4.3"
+          pip install -q "incentive-ci @ git+https://github.com/swiftbotlabs/incentive-ci@v0.4.4"
       - name: Who gains, who loses
         run: |
           D=head/incentive_tests/real_miners
