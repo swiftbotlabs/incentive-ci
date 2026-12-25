@@ -19,7 +19,7 @@ miners ([Real miners](https://github.com/swiftbotlabs/incentive-ci/#real-miners-
 **First outside team:** the maker of [GlassBox](https://github.com/KINGots7/glassbox-subnet) (testnet subnet 768) ran v0.4.2 on 25 December: "super fast, lightweight
 install (no heavy deps) and matched block 9799654". They also found it silent for 15 seconds, too terse, and unclear for a subnet that is
 neither SN13 nor the template. v0.4.3, 24 minutes later, fixed those three: "night and day difference".
-At their request we then ran GlassBox's own scoring code against scripted miners. One operator who sent the same answer from ten hotkeys took 71% of
+At their request we then ran GlassBox's own scoring code against scripted miners (we were auditor and miner there: for one round we ran a miner of our own, uid 5). One operator who sent the same answer from ten hotkeys took 71% of
 the pay instead of 20%, against four equally good miners. The maintainer had a fix live on the testnet validator 15 minutes after our report. We measured it
 again: identical answers now stay at 20%. Small edits to the answer still get around it; the next check is on its way.
 
