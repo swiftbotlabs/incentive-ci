@@ -19,3 +19,26 @@ jobs:
           # the scoring code's own pins from requirements.txt (CPU build of torch); bittensor is stubbed, not installed
           install: torch==2.7.1 pydantic==2.10.6 --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
           json: incentive-results.json
+
+  # What the change does to real miners: this pull request's scorer against the one it would replace, on numbers a validator really had.
+  # The tables land on the run page. This job reports, it does not judge: the job above turns red.
+  real-miners:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with: {path: head}
+      - uses: actions/checkout@v5
+        with: {path: base, ref: "${{ github.event.pull_request.base.sha }}"}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: |
+          pip install -q torch==2.7.1 pydantic==2.10.6 --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+          pip install -q "incentive-ci @ git+https://github.com/swiftbotlabs/incentive-ci@v0.4.0"
+      - name: Who gains, who loses
+        run: |
+          D=head/incentive_tests/real_miners
+          incentive-ci impact --base-code base --head-code head --state $D/ordinary-day.json --epoch $D/ordinary-day.epoch.json --validator 227 \
+            --title "An ordinary day: 25 December 2026" --md "$GITHUB_STEP_SUMMARY"
+          incentive-ci impact --base-code base --head-code head --state $D/padding-night.json \
+            --title "A bad night: 7 December 2026, after counted data jumped about a thousandfold" --md "$GITHUB_STEP_SUMMARY"

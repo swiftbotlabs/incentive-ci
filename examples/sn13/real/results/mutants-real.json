@@ -9,6 +9,8 @@
   "test_copying_gain_is_capped_by_own_service": "passed",
   "test_copying_does_not_beat_honest_data": "passed",
   "test_index_inflater_loses": "passed",
+  "test_new_inflater_is_not_trusted_from_the_start": "passed",
+  "test_trust_is_rebuilt_slowly": "passed",
   "test_sybil_split_does_not_pay[2]": "passed",
   "test_sybil_split_does_not_pay[4]": "passed",
   "test_sybil_split_does_not_pay[16]": "passed",
@@ -17,6 +19,9 @@
   "test_sudden_index_jump_is_not_paid_at_once": "passed",
   "test_s3_credit_is_capped_by_ondemand_work": "passed",
   "test_oversize_bucket_gets_no_data_credit": "passed",
+  "test_data_loses_value_inside_the_age_limit": "passed",
+  "test_bucket_just_over_the_limit_gets_no_data_credit": "passed",
+  "test_failed_s3_validation_costs_pay": "passed",
   "test_copies_do_not_dilute_the_honest_miner[no-service]": "xfailed",
   "test_copies_do_not_dilute_the_honest_miner[1pct-service]": "xfailed"
  },
@@ -26,6 +31,7 @@
    "verdict": "caught",
    "failed": [
     "test_copying_gain_is_capped_by_own_service",
+    "test_failed_s3_validation_costs_pay",
     "test_pure_copying_never_pays_at_any_n[1]",
     "test_pure_copying_never_pays_at_any_n[27]",
     "test_pure_copying_never_pays_at_any_n[3]",
@@ -83,7 +89,9 @@
    "verdict": "caught",
    "failed": [
     "test_index_inflater_loses",
-    "test_sudden_index_jump_is_not_paid_at_once"
+    "test_new_inflater_is_not_trusted_from_the_start",
+    "test_sudden_index_jump_is_not_paid_at_once",
+    "test_trust_is_rebuilt_slowly"
    ],
    "fixes_known_issue": [],
    "patch": [
@@ -98,7 +106,8 @@
    "entry": "sn13:linear_credibility",
    "verdict": "caught",
    "failed": [
-    "test_index_inflater_loses"
+    "test_index_inflater_loses",
+    "test_new_inflater_is_not_trusted_from_the_start"
    ],
    "fixes_known_issue": [],
    "patch": [
@@ -128,6 +137,7 @@
    "entry": "sn13:no_age_limit",
    "verdict": "caught",
    "failed": [
+    "test_data_loses_value_inside_the_age_limit",
     "test_stale_data_earns_less_than_fresh"
    ],
    "fixes_known_issue": [],
@@ -158,6 +168,7 @@
    "entry": "sn13:no_bucket_size_limit",
    "verdict": "caught",
    "failed": [
+    "test_bucket_just_over_the_limit_gets_no_data_credit",
     "test_oversize_bucket_gets_no_data_credit"
    ],
    "fixes_known_issue": [],
@@ -171,6 +182,96 @@
      "file": "common/data_v2.py",
      "old": "if not 0 <= scorable_bytes <= constants.DATA_ENTITY_BUCKET_SIZE_LIMIT_BYTES:",
      "new": "if not 0 <= scorable_bytes:"
+    }
+   ]
+  },
+  {
+   "entry": "sn13:softer_credibility",
+   "verdict": "caught",
+   "failed": [
+    "test_index_inflater_loses"
+   ],
+   "fixes_known_issue": [],
+   "patch": [
+    {
+     "file": "rewards/miner_scorer.py",
+     "old": "_CREDIBILITY_EXP = 2.5",
+     "new": "_CREDIBILITY_EXP = 2.0"
+    }
+   ]
+  },
+  {
+   "entry": "sn13:start_trusted",
+   "verdict": "caught",
+   "failed": [
+    "test_new_inflater_is_not_trusted_from_the_start"
+   ],
+   "fixes_known_issue": [],
+   "patch": [
+    {
+     "file": "rewards/miner_scorer.py",
+     "old": "    STARTING_CREDIBILITY = 0\n",
+     "new": "    STARTING_CREDIBILITY = 1\n"
+    }
+   ]
+  },
+  {
+   "entry": "sn13:fast_trust_recovery",
+   "verdict": "caught",
+   "failed": [
+    "test_trust_is_rebuilt_slowly"
+   ],
+   "fixes_known_issue": [],
+   "patch": [
+    {
+     "file": "rewards/miner_scorer.py",
+     "old": "        cred_alpha: float = 0.15,",
+     "new": "        cred_alpha: float = 0.6,"
+    }
+   ]
+  },
+  {
+   "entry": "sn13:no_ageing_inside_limit",
+   "verdict": "caught",
+   "failed": [
+    "test_data_loses_value_inside_the_age_limit"
+   ],
+   "fixes_known_issue": [],
+   "patch": [
+    {
+     "file": "rewards/data_value_calculator.py",
+     "old": "return 1.0 - (data_age_in_hours / (2 * self.model.max_age_in_hours))",
+     "new": "return 1.0"
+    }
+   ]
+  },
+  {
+   "entry": "sn13:bucket_limit_190mb",
+   "verdict": "caught",
+   "failed": [
+    "test_bucket_just_over_the_limit_gets_no_data_credit"
+   ],
+   "fixes_known_issue": [],
+   "patch": [
+    {
+     "file": "common/constants.py",
+     "old": "DATA_ENTITY_BUCKET_SIZE_LIMIT_BYTES = utils.mb_to_bytes(128)",
+     "new": "DATA_ENTITY_BUCKET_SIZE_LIMIT_BYTES = utils.mb_to_bytes(190)"
+    }
+   ]
+  },
+  {
+   "entry": "sn13:s3_validation_ignored",
+   "verdict": "caught",
+   "failed": [
+    "test_failed_s3_validation_costs_pay"
+   ],
+   "fixes_known_issue": [],
+   "patch": [
+    {
+     "file": "rewards/miner_scorer.py",
+     "old": "return min(s3_boost, od_component * 2) * s3_cred",
+     "new": "return min(s3_boost, od_component * 2)"
     }
    ]
   },

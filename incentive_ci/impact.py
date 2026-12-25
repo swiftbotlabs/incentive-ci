@@ -1,7 +1,7 @@
 """incentive-ci impact: which real miners gain and lose if the scoring code changes, through one real mainnet epoch.
 
   incentive-ci impact --base-code DIR --head-code DIR --state state.json --epoch epoch.json --validator 227 [--md FILE]      (runs both checkouts)
-  incentive-ci impact --base base.json --head head.json --epoch epoch.json --validator 227                                    (scores already made)
+  incentive-ci impact --base base.json --head head.json --epoch epoch.json --validator 227      (scores already made)
 
 state.json: real miners' numbers, from a validator's log (examples/sn13/live/read_log.py). epoch.json: `incentive-ci epoch --json`.
 The checkouts are executed: run it in the subnet's own CI, or in a sandbox. SN13 is the subnet it can do today (adapters/sn13_scores.py).
@@ -10,7 +10,8 @@ Two answers, never mixed:
 1. "this validator only": its row is replaced, all others keep what they had stored. What would have happened if one validator had updated.
 2. "ASSUMPTION: every validator": each other row is scaled by the same per-miner change (head / base) and keeps its owner part. An estimate:
    we can read only one validator's inputs, the others may score the same miners differently.
-Base must first reproduce the chain: with the base row in place, the epoch has to match what was paid, or no table is written.
+Without --epoch: that validator's weights only (its row, not pay), for a moment whose epoch we cannot reproduce. Miners then get no uid, only a rank.
+With it, base must first reproduce the chain: with the base row in place, the epoch has to match what was paid, or no table is written.
 One epoch, incentive share only, not a forecast: miners react to a change."""
 import json, os, subprocess, sys, tempfile
 from . import epoch as E
@@ -52,6 +53,18 @@ def table(d, v, R, title):
     return "\n".join(out + ["One past epoch, not a forecast. Weights and incentive only; dividends are not modelled."])
 
 
+def weights_table(s, base, head, title):
+    """one validator's weights before and after, without the owner's part; miners by rank of their weight before, because no payout is claimed"""
+    B, H = sum(base.values()), sum(head.values()); b, h = {u: v / B for u, v in base.items()}, {u: v / H for u, v in head.items()}; moved = sum(abs(h[u] - b[u]) for u in b) / 2
+    ch = {u: h[u] / b[u] - 1 for u in b if b[u]}; g, l = sum(v > .01 for v in ch.values()), sum(v < -.01 for v in ch.values()); rank = {u: i + 1 for i, u in enumerate(sorted(b, key=b.get, reverse=True))}
+    out = [f"### {title}", "", f"The weights of one SN13 validator at {s['time'][:16]} UTC, {len(b)} miners, without the owner's part. These are weights, not pay: the epoch of that time is not reproduced here.", "",
+           f"**{moved * 100:.2f}% of this validator's miner weight moves.** {g} miners gain over 1%, {l} lose over 1%. The largest single share goes from {max(b.values()) * 100:.2f}% to {max(h.values()) * 100:.2f}%."]
+    if g or l:
+        o = sorted(ch, key=ch.get); q = [u for u in o[:3] if ch[u] < -.01] + [u for u in o[-3:] if ch[u] > .01]
+        out += ["", "| miner (rank before) | share before | share after | change |", "|---|---|---|---|"] + [f"| {rank[u]} | {b[u] * 100:.3f}% | {h[u] * 100:.3f}% | {ch[u] * 100:+.0f}% |" for u in dict.fromkeys(q)]
+    return "\n".join(out + [""])
+
+
 class NoTable(RuntimeError): pass
 
 
@@ -70,7 +83,8 @@ def main(a):
         print("incentive-ci impact: give --base-code, --head-code and --state, or --base and --head", file=sys.stderr); return 2
     try:
         base, head = ([scores_from(c, a.state, a.time) for c in (a.base_code, a.head_code)] if a.base_code else [json.load(open(f))["scores"] for f in (a.base, a.head)])
-        d = json.load(open(a.epoch)); t = table(d, a.validator, run(d, a.validator, base, head), a.title)
+        if a.epoch: d = json.load(open(a.epoch)); t = table(d, a.validator, run(d, a.validator, base, head), a.title)
+        else: s = json.load(open(a.state)) if a.state else {"time": "an unnamed time "}; s = s if isinstance(s, dict) else next(x for x in s if x["time"].startswith(a.time or "")); t = weights_table(s, base, head, a.title)
     except NoTable as e: print(f"incentive-ci impact: {e}", file=sys.stderr); return 2
     print(t)
     if a.md:

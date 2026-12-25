@@ -154,8 +154,8 @@ def main(argv=None) -> int:
     x = sub.add_parser("impact", help="which real miners gain and lose if the scoring code changes (SN13)")
     for f in ("--base-code", "--head-code", "--base", "--head", "--state", "--time", "--md"):
         x.add_argument(f, default=None)
-    x.add_argument("--epoch", required=True, help="a file from: incentive-ci epoch --json")
-    x.add_argument("--validator", type=int, required=True, help="uid of the validator whose numbers are in --state")
+    x.add_argument("--epoch", default=None, help="a file from: incentive-ci epoch --json (without it: one validator's weights only)")
+    x.add_argument("--validator", type=int, default=None, help="uid of the validator whose numbers are in --state")
     x.add_argument("--title", default="Scoring change: who gains, who loses")
     a, rest = p.parse_known_args(argv)
     if a.cmd == "impact":

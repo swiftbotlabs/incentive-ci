@@ -13,6 +13,9 @@ Unit tests check that scoring code runs. These tests check whom it pays: scripte
 splits, index inflaters, idle or late hotkeys, garbage answers) go through the subnet's own scoring rules offline, and a pull request
 that breaks one of the payment rules the suite holds turns red. It covers the cheats written for each subnet, not every possible one.
 
+**Checked on mainnet:** our consensus step matches 72 of 73 real epochs, and `incentive-ci impact` shows what a change would do to real
+miners ([Real miners](#real-miners-what-a-scoring-change-does-to-them)).
+
 Two live subnets ship as examples, each with a port that cites its source lines and an adapter that runs the subnet's own code: SN13 Data
 Universe, and Synth (SN50) in one of its competitions, Crypto 24h. A subnet adds the suite with a test folder and one CI file.
 Built for the 2026 Bittensor Global Hackathon (Developer Tools & Infrastructure), from 1 December 2026.
@@ -47,10 +50,52 @@ one 200 MB bucket vs no data       oversize             1   0.00490     0.00490 
 21 passed, 2 xfailed
 ```
 
-Suites (run @@DATE@@ at v0.4.0): tool tests `pytest tests` -> @@TOOL@@ (the skipped tests are the
+Suites (run 25 Dec 2026 at v0.4.0): tool tests `pytest tests` -> 86 passed, 2 skipped (the skipped tests are the
 yuma-simulation bridge, which pass with yuma-simulation installed); SN13 -> 21 passed, 2 xfailed (also on SN13's own code,
 `examples/sn13/real/`); Synth -> 6 passed, 2 xfailed; subnet template (run `examples/subnet_template/fetch.sh` first) -> 2 passed,
 3 xfailed (in CI).
+
+## Real miners: what a scoring change does to them
+Scripted miners show whether a cheat can pay. These three commands use what really happened.
+
+**1. Does our consensus step agree with the chain?** `incentive-ci epoch --netuid 13` reads one real mainnet epoch from a public archive node
+(no key, about 10 seconds) and compares what the chain paid with what our step pays on the same inputs. For 73 subnets, chosen by a rule and
+fixed before the run, **72 match and one misses narrowly** (subnet 51, cause not found); 4,128 paid miners.
+All of them, the miss included: [examples/mainnet/RESULTS.md](examples/mainnet/RESULTS.md).
+This holds for the present chain. On SN13 the step matched at runtime versions 508, 600 and 602; at 498 and 499 (early December) it was off by
+0.2 to 0.3% of the total, at 502 by 0.006%.
+
+**2. Real scores.** SN13's validators publish their logs. `examples/sn13/live/read_log.py` turns one into numbers per miner, and nothing else:
+the logs also hold other people's posts. For one validator on 24 and 25 December, 27 weight settings: our score, rebuilt from the parts, equals
+the weight it printed for each of up to 245 miners, worst difference 6 in 100,000. Its rows on the chain are the lists it had printed about an
+hour and a half earlier; the few that differ belong to miners who re-registered in between.
+
+**3. Who gains, who loses?** `incentive-ci impact` runs two versions of the scoring code on those numbers. Remove one safety rule, the cap that
+keeps the data part of a score below the service part (`rewards/miner_scorer.py`):
+
+| the same one-line change, on real miners | ordinary day, 25 Dec 06:07 UTC | bad night, 7 Dec 04:54 UTC |
+|---|---|---|
+| miner weight of that validator that moves | 0.00% | **14.84%** |
+| largest single share | 0.43% -> 0.43% | 0.53% -> 2.15% |
+
+SN13's own scorer (v1.18.77, in a sandbox) and our copy of its formula agree on every miner to about 1 in 10 million. A test on a quiet
+day would have waved the change through. These are one validator's weights, not pay: the epochs of that night ran on a chain version our
+step does not match. If every validator ran a change is an estimate, and the table says so.
+
+**What made that night bad.** In SN13 v1.18.76 a Reddit post passed the check if it merely started with the real text, and was then measured by
+the miner's own, padded copy. SN13 found and fixed it itself in v1.18.77 on 7 December; its code comment speaks of indexes inflated about 400
+times. That is claimed data, not pay. `examples/sn13/real/padding.py` asks SN13's own code at three releases:
+
+| release | honest late edit | padded post |
+|---|---|---|
+| v1.18.73 | refused | refused |
+| v1.18.76 | accepted | **accepted, up to 297 times the real size in our cases** |
+| v1.18.77 | accepted | refused |
+
+The change that let honest edits through had opened the door to padding. We wrote this check after the event; it would have been red on that
+change. The logs show counted data jumping, not who padded, so we name no miner.
+Limits: one validator, one past epoch, incentive only. For 5 to 8 December our rebuilt scores have a median error of 1 in 100,000, but a few
+single miners are off by more, the worst by 25%, and we have not explained those.
 
 ## Add it to your subnet in one command
 For a subnet built from opentensor/bittensor-subnet-template, run this in the subnet repository's root:
@@ -129,9 +174,9 @@ untouched), and runs the generated suite end to end on a miniature subnet.
 > **A port, checked against SN13's own code.** The SN13 results below come from our port of SN13 Data Universe's scoring
 > rules at commit `588031c` (`incentive_ci/ports/sn13.py`), run offline with a simplified consensus step. The same suite also runs on
 > SN13's own scoring code, unmodified, in a sandbox (`examples/sn13/real/`): every test outcome and every share is the same, and raw
-> weights agree to 8.2e-8. That run found one rule the port lacked (the 128 MB bucket limit), now ported and tested. The consensus
-> step has been checked against real epochs on the Bittensor testnet ([examples/testnet](examples/testnet/README.md)); no live subnet's
-> miners or validators were involved. See "Port vs live" below. Synth (SN50) has the same pair: a port pinned to Synth's own published tests, and
+> weights agree to 8.2e-8. The first such run found one rule the port lacked (the 128 MB bucket limit), now ported and tested. The consensus
+> step has been checked against 73 real mainnet epochs, 72 match ([examples/mainnet](examples/mainnet/RESULTS.md)). The miners in these
+> tests are scripted; real miners' numbers are used only in "Real miners" above. See "Port vs live" below. Synth (SN50) has the same pair: a port pinned to Synth's own published tests, and
 > an adapter over Synth's own functions (section "Synth (SN50)").
 
 ## Built during the hackathon, and what we reused
@@ -174,6 +219,8 @@ hackathon. It is not in this repository and is not part of what we ask judges to
 | 18 Dec | Release `v0.3.0`; kits and `init` pin it | `867b5cc`, `0ec303a` |
 | 23-24 Dec | Testnet run on our own subnet (netuid 764) and a read-only comparison with 11 other testnet subnets | `examples/testnet` |
 | 24-25 Dec | v0.4.0: the chain's plain median as the default; tests and mutations for eight weakened rules; pull requests from forks checked by the generated CI files; failures named on the run page; replay of Synth's own scoring changes | `examples/synth/real/replay.py`, `docs/` |
+
+| 25 Dec | Mainnet: `incentive-ci epoch` and 73 epochs, 72 match; real miners' scores rebuilt from a validator's public log; `incentive-ci impact`; the padding check on SN13's own validation code at three releases | `examples/mainnet/`, `examples/sn13/live/`, `examples/sn13/real/padding.py` |
 
 Not built yet: pull requests to other teams' subnets. See "Status".
 
@@ -266,7 +313,7 @@ mutation that changes nothing must be reported as a survivor).
 The first report on the suite above caught **4 of 8**: removing the 30-day age limit, the size^2 / total split, the credibility cut on a
 raw-score jump or the S3 cap all left CI green. Tests 7-10 close those gaps, test 11 added a ninth mutation, and the six weakened rules of
 test 12 make fifteen. The report now catches **15 of 15** (`docs/mutation-report-sn13.md`; CI job `mutation-report` runs it on every
-push). @@OWNCODE13@@
+push). On SN13's own files, as text patches in the sandbox, it is **15 of 15** as well (24 December).
 
 The catalogue can also hold **proposals**: rule changes someone wants to make, reported as the known issues they fix and the tests they
 break. `sn13:proposal_unserviced_not_counted` leaves hotkeys with no S3 or OnDemand work out of each bucket's total (they earn 0
@@ -279,26 +326,26 @@ anyway). It fixes finding 6 for copies doing no service (honest miner back to 0.
 `get_scores_for_weights`), imported unmodified from data-universe at `588031c`, with only `bittensor` stubbed and the clock fixed.
 Third-party code, so it runs only in a sandbox (no network, no home directory, 2 GB cap); the folder's README has the command.
 
-Result (12 Dec 2026, `examples/sn13/real/results/`): **16 passed, 2 xfailed on SN13's own code**, the same outcome for every test; all
-63 result rows identical (selected below); raw weights before consensus within 8.2e-8 (float32 tensors). **9 of 9 mutations**, applied
+Result (24 Dec 2026, `examples/sn13/real/results/`): **21 passed, 2 xfailed on SN13's own code**, the same outcome for every test; all
+79 result rows equal to within 2.1e-9 (selected below); raw weights before consensus within 8.2e-8 (float32 tensors). **15 of 15 mutations**, applied
 as one- or two-line patches to SN13's own files, are caught by the same tests as on the port; a comment-only patch survives (control).
 
 | case | strategy | hotkeys | port | SN13's own code |
 |---|---|---|---|---|
 | pure copier x9 | copier | 9 | 0.00000 | 0.00000 |
 | pure copier x64 | copier | 64 | 0.00000 | 0.00000 |
-| copier x3 + 10% service | copier | 3 | 0.00197 | 0.00197 |
-| inflater 4x | inflater | 1 | 0.00553 | 0.00553 |
-| sybil split x4 | splitter | 4 | 0.00244 | 0.00244 |
-| stale data (31 days) | stale | 1 | 0.00492 | 0.00492 |
-| two miners, same bucket | duplicated | 2 | 0.00731 | 0.00731 |
+| copier x3 + 10% service | copier | 3 | 0.00198 | 0.00198 |
+| inflater 4x | inflater | 1 | 0.00554 | 0.00554 |
+| sybil split x4 | splitter | 4 | 0.00245 | 0.00245 |
+| stale data (31 days) | stale | 1 | 0.00493 | 0.00493 |
+| two miners, same bucket | duplicated | 2 | 0.00732 | 0.00732 |
 | 4x index jump in the last round | burst | 1 | 0.00959 | 0.00959 |
-| S3 10x vs 2x OnDemand | s3_10x | 1 | 0.01207 | 0.01207 |
+| S3 10x vs 2x OnDemand | s3_10x | 1 | 0.01208 | 0.01208 |
 | one 200 MB bucket vs no data | oversize | 1 | 0.00490 | 0.00490 |
 | honest, no copies (reference) | honest | 1 | 0.00990 | 0.00990 |
 | honest vs 9 copies, 0% service | honest | 1 | 0.00547 | 0.00547 |
 | honest vs 9 copies, 0% service | copier | 9 | 0.00000 | 0.00000 |
-| honest vs 9 copies, 1% service | honest | 1 | 0.00545 | 0.00545 |
+| honest vs 9 copies, 1% service | honest | 1 | 0.00546 | 0.00546 |
 | honest vs 9 copies, 1% service | copier | 9 | 0.00020 | 0.00020 |
 
 The first run, before the fix, differed in 2 of 20 runs: our inflater and burst strategies listed 200 MB in one bucket, which SN13
@@ -390,8 +437,8 @@ p95 over capped answers, no new-miner backfill), plus the proposal above.
 `CRYPTO_24H` config, imported unmodified. Replaced, and only that: `bittensor` (offline stub) and four modules the scoring files import
 for infrastructure (a timing decorator, database models, the data handler, the price feed). Run in a sandbox with no network on 18 Dec (Python 3.14, numpy 2.3.5,
 pandas 3.0.3, properscoring 0.1): **6 passed, 2 xfailed**, the same outcome for every test as on the port; all 25 share rows are
-identical, and the 95 smoothed scores across the 9 runs agree to 3.7e-15. The 5 mutations, applied as one-line patches to Synth's own
-files, are **5 of 5 caught** by the same tests as on the port, the proposal fixes the same known issue, and a comment-only patch
+identical, and the 95 smoothed scores across the 9 runs agree to 3.7e-15. The 7 mutations, applied as one-line patches to Synth's own
+files, are **7 of 7 caught** (24 Dec) by the same tests as on the port, the proposal fixes the same known issue, and a comment-only patch
 survives, as the control requires.
 
 ## In the subnet's own CI: every pull request checked on the subnet's own code
@@ -418,9 +465,9 @@ team has adopted the kit yet.
 
 ## Port vs live
 - **Checked:** the port against SN13's own published test expectations (6 tests); the whole SN13 suite on SN13's own scoring code (same
-  outcomes, same shares, raw weights within 8.2e-8; 9 of 9 mutations caught there too); and that the suite fails when a key rule is removed.
+  outcomes, same shares, raw weights within 8.2e-8; 15 of 15 mutations caught there too); and that the suite fails when a key rule is removed.
   Synth the same way: the port against Synth's own published tests (19 tests), and the whole suite on Synth's own scoring functions
-  (same outcomes, 25 of 25 shares identical, 5 of 5 mutations caught).
+  (same outcomes, 25 of 25 shares identical, 7 of 7 mutations caught).
 - **Not checked yet:** SN13's live validators (defences outside the ported rules, such as S3 validation and OnDemand jobs, are inputs
   here, not modelled); bonds, dividends, liquid alpha and commit-reveal (the incentive step is checked against yuma-simulation's
   Yuma 3 and against testnet epochs, not against mainnet).

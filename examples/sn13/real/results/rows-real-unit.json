@@ -3,15 +3,15 @@
   "case": "pure copier x1",
   "strategy": "honest",
   "hotkeys": 1,
-  "share": 0.007436590468337227,
-  "per_hotkey": 0.007436590468337227
+  "share": 0.0074443478015936496,
+  "per_hotkey": 0.0074443478015936496
  },
  {
   "case": "pure copier x1",
   "strategy": "field",
   "hotkeys": 100,
-  "share": 0.9925634095316629,
-  "per_hotkey": 0.009925634095316629
+  "share": 0.9925556521984064,
+  "per_hotkey": 0.009925556521984064
  },
  {
   "case": "pure copier x1",
@@ -24,15 +24,15 @@
   "case": "pure copier x3",
   "strategy": "honest",
   "hotkeys": 1,
-  "share": 0.006213076465110599,
-  "per_hotkey": 0.006213076465110599
+  "share": 0.0062114491456761595,
+  "per_hotkey": 0.0062114491456761595
  },
  {
   "case": "pure copier x3",
   "strategy": "field",
   "hotkeys": 100,
-  "share": 0.9937869235348895,
-  "per_hotkey": 0.009937869235348895
+  "share": 0.9937885508543239,
+  "per_hotkey": 0.00993788550854324
  },
  {
   "case": "pure copier x3",
@@ -45,15 +45,15 @@
   "case": "pure copier x9",
   "strategy": "honest",
   "hotkeys": 1,
-  "share": 0.005469155794555288,
-  "per_hotkey": 0.005469155794555288
+  "share": 0.005470239267018458,
+  "per_hotkey": 0.005470239267018458
  },
  {
   "case": "pure copier x9",
   "strategy": "field",
   "hotkeys": 100,
-  "share": 0.9945308442054447,
-  "per_hotkey": 0.009945308442054447
+  "share": 0.9945297607329815,
+  "per_hotkey": 0.009945297607329815
  },
  {
   "case": "pure copier x9",
@@ -66,15 +66,15 @@
   "case": "pure copier x27",
   "strategy": "honest",
   "hotkeys": 1,
-  "share": 0.005149991594969207,
-  "per_hotkey": 0.005149991594969207
+  "share": 0.005152238963871392,
+  "per_hotkey": 0.005152238963871392
  },
  {
   "case": "pure copier x27",
   "strategy": "field",
   "hotkeys": 100,
-  "share": 0.9948500084050309,
-  "per_hotkey": 0.009948500084050309
+  "share": 0.9948477610361286,
+  "per_hotkey": 0.009948477610361287
  },
  {
   "case": "pure copier x27",
@@ -87,15 +87,15 @@
   "case": "pure copier x64",
   "strategy": "honest",
   "hotkeys": 1,
-  "share": 0.005051044543803697,
-  "per_hotkey": 0.005051044543803697
+  "share": 0.005051632559725033,
+  "per_hotkey": 0.005051632559725033
  },
  {
   "case": "pure copier x64",
   "strategy": "field",
   "hotkeys": 100,
-  "share": 0.9949489554561963,
-  "per_hotkey": 0.009949489554561963
+  "share": 0.9949483674402749,
+  "per_hotkey": 0.00994948367440275
  },
  {
   "case": "pure copier x64",
@@ -108,85 +108,127 @@
   "case": "service only (reference)",
   "strategy": "honest",
   "hotkeys": 1,
-  "share": 0.009891317621199169,
-  "per_hotkey": 0.009891317621199169
+  "share": 0.009891196123499268,
+  "per_hotkey": 0.009891196123499268
  },
  {
   "case": "service only (reference)",
   "strategy": "field",
   "hotkeys": 100,
-  "share": 0.9891317621199168,
-  "per_hotkey": 0.009891317621199169
+  "share": 0.9891196123499267,
+  "per_hotkey": 0.009891196123499268
  },
  {
   "case": "service only (reference)",
   "strategy": "solo",
   "hotkeys": 1,
-  "share": 0.0009769202588838686,
-  "per_hotkey": 0.0009769202588838686
+  "share": 0.0009891915265739088,
+  "per_hotkey": 0.0009891915265739088
  },
  {
   "case": "copier x3 + 10% service",
   "strategy": "honest",
   "hotkeys": 1,
-  "share": 0.006168786550823777,
-  "per_hotkey": 0.006168786550823777
+  "share": 0.006174628816297742,
+  "per_hotkey": 0.006174628816297742
  },
  {
   "case": "copier x3 + 10% service",
   "strategy": "field",
   "hotkeys": 100,
-  "share": 0.9879220045502435,
-  "per_hotkey": 0.009879220045502434
+  "share": 0.9878975549020462,
+  "per_hotkey": 0.009878975549020463
  },
  {
   "case": "copier x3 + 10% service",
   "strategy": "copier",
   "hotkeys": 3,
-  "share": 0.005909208898932677,
-  "per_hotkey": 0.001969736299644226
+  "share": 0.0059278162816559545,
+  "per_hotkey": 0.0019759387605519847
  },
  {
   "case": "copier x3 + equal service",
   "strategy": "honest",
   "hotkeys": 1,
-  "share": 0.006091975082447783,
-  "per_hotkey": 0.006091975082447783
+  "share": 0.006097820244629193,
+  "per_hotkey": 0.006097820244629193
  },
  {
   "case": "copier x3 + equal service",
   "strategy": "field",
   "hotkeys": 100,
-  "share": 0.9756320996702089,
-  "per_hotkey": 0.00975632099670209
+  "share": 0.9756087190214832,
+  "per_hotkey": 0.009756087190214832
  },
  {
   "case": "copier x3 + equal service",
   "strategy": "copier",
   "hotkeys": 3,
-  "share": 0.01827592524734335,
-  "per_hotkey": 0.006091975082447783
+  "share": 0.01829346073388758,
+  "per_hotkey": 0.006097820244629193
  },
  {
   "case": "inflater 4x",
   "strategy": "honest",
   "hotkeys": 1,
-  "share": 0.009846275970506968,
-  "per_hotkey": 0.009846275970506968
+  "share": 0.00984615076363012,
+  "per_hotkey": 0.00984615076363012
  },
  {
   "case": "inflater 4x",
   "strategy": "field",
   "hotkeys": 100,
-  "share": 0.9846275970506968,
-  "per_hotkey": 0.009846275970506968
+  "share": 0.984615076363012,
+  "per_hotkey": 0.00984615076363012
  },
  {
   "case": "inflater 4x",
   "strategy": "inflater",
   "hotkeys": 1,
-  "share": 0.00552612697879616,
-  "per_hotkey": 0.00552612697879616
+  "share": 0.005538772873357887,
+  "per_hotkey": 0.005538772873357887
+ },
+ {
+  "case": "inflater 4x, first 3 rounds",
+  "strategy": "honest",
+  "hotkeys": 1,
+  "share": 0.00981104716068422,
+  "per_hotkey": 0.00981104716068422
+ },
+ {
+  "case": "inflater 4x, first 3 rounds",
+  "strategy": "field",
+  "hotkeys": 100,
+  "share": 0.9811047160684219,
+  "per_hotkey": 0.00981104716068422
+ },
+ {
+  "case": "inflater 4x, first 3 rounds",
+  "strategy": "inflater",
+  "hotkeys": 1,
+  "share": 0.009084236770893825,
+  "per_hotkey": 0.009084236770893825
+ },
+ {
+  "case": "inflater, honest for 3 rounds",
+  "strategy": "honest",
+  "hotkeys": 1,
+  "share": 0.00984185290237051,
+  "per_hotkey": 0.00984185290237051
+ },
+ {
+  "case": "inflater, honest for 3 rounds",
+  "strategy": "field",
+  "hotkeys": 100,
+  "share": 0.9841852902370509,
+  "per_hotkey": 0.00984185290237051
+ },
+ {
+  "case": "inflater, honest for 3 rounds",
+  "strategy": "reformed",
+  "hotkeys": 1,
+  "share": 0.005972856860578608,
+  "per_hotkey": 0.005972856860578608
  },
  {
   "case": "sybil split x2",
@@ -213,162 +255,232 @@
   "case": "sybil split x4",
   "strategy": "honest",
   "hotkeys": 1,
-  "share": 0.009804221007299717,
-  "per_hotkey": 0.009804221007299717
+  "share": 0.00980392156862745,
+  "per_hotkey": 0.00980392156862745
  },
  {
   "case": "sybil split x4",
   "strategy": "field",
   "hotkeys": 100,
-  "share": 0.9804221007299716,
-  "per_hotkey": 0.009804221007299717
+  "share": 0.9803921568627451,
+  "per_hotkey": 0.00980392156862745
  },
  {
   "case": "sybil split x4",
   "strategy": "splitter",
   "hotkeys": 4,
-  "share": 0.009773678262728689,
-  "per_hotkey": 0.002443419565682172
+  "share": 0.00980392156862745,
+  "per_hotkey": 0.0024509803921568627
  },
  {
   "case": "sybil split x16",
-  "strategy": "honest",
-  "hotkeys": 1,
-  "share": 0.009804221007299717,
-  "per_hotkey": 0.009804221007299717
- },
- {
-  "case": "sybil split x16",
-  "strategy": "field",
-  "hotkeys": 100,
-  "share": 0.9804221007299716,
-  "per_hotkey": 0.009804221007299717
- },
- {
-  "case": "sybil split x16",
-  "strategy": "splitter",
-  "hotkeys": 16,
-  "share": 0.009773678262728689,
-  "per_hotkey": 0.000610854891420543
- },
- {
-  "case": "stale data (31 days)",
-  "strategy": "honest",
-  "hotkeys": 1,
-  "share": 0.009852291994439946,
-  "per_hotkey": 0.009852291994439946
- },
- {
-  "case": "stale data (31 days)",
-  "strategy": "field",
-  "hotkeys": 100,
-  "share": 0.9852291994439946,
-  "per_hotkey": 0.009852291994439946
- },
- {
-  "case": "stale data (31 days)",
-  "strategy": "stale",
-  "hotkeys": 1,
-  "share": 0.004918508561565369,
-  "per_hotkey": 0.004918508561565369
- },
- {
-  "case": "two miners, same bucket",
-  "strategy": "honest",
-  "hotkeys": 1,
-  "share": 0.009756172038413974,
-  "per_hotkey": 0.009756172038413974
- },
- {
-  "case": "two miners, same bucket",
-  "strategy": "field",
-  "hotkeys": 100,
-  "share": 0.9756172038413974,
-  "per_hotkey": 0.009756172038413974
- },
- {
-  "case": "two miners, same bucket",
-  "strategy": "duplicated",
-  "hotkeys": 2,
-  "share": 0.014626624120188711,
-  "per_hotkey": 0.0073133120600943555
- },
- {
-  "case": "4x index jump in the last round",
-  "strategy": "honest",
-  "hotkeys": 1,
-  "share": 0.009806018023522224,
-  "per_hotkey": 0.009806018023522224
- },
- {
-  "case": "4x index jump in the last round",
-  "strategy": "field",
-  "hotkeys": 100,
-  "share": 0.9806018023522224,
-  "per_hotkey": 0.009806018023522224
- },
- {
-  "case": "4x index jump in the last round",
-  "strategy": "burst",
-  "hotkeys": 1,
-  "share": 0.009592179624255385,
-  "per_hotkey": 0.009592179624255385
- },
- {
-  "case": "S3 10x vs 2x OnDemand",
-  "strategy": "honest",
-  "hotkeys": 1,
-  "share": 0.009661909486377166,
-  "per_hotkey": 0.009661909486377166
- },
- {
-  "case": "S3 10x vs 2x OnDemand",
-  "strategy": "field",
-  "hotkeys": 100,
-  "share": 0.9661909486377166,
-  "per_hotkey": 0.009661909486377166
- },
- {
-  "case": "S3 10x vs 2x OnDemand",
-  "strategy": "s3_2x",
-  "hotkeys": 1,
-  "share": 0.012073570937953141,
-  "per_hotkey": 0.012073570937953141
- },
- {
-  "case": "S3 10x vs 2x OnDemand",
-  "strategy": "s3_10x",
-  "hotkeys": 1,
-  "share": 0.012073570937953141,
-  "per_hotkey": 0.012073570937953141
- },
- {
-  "case": "one 200 MB bucket vs no data",
   "strategy": "honest",
   "hotkeys": 1,
   "share": 0.00980392156862745,
   "per_hotkey": 0.00980392156862745
  },
  {
-  "case": "one 200 MB bucket vs no data",
+  "case": "sybil split x16",
   "strategy": "field",
   "hotkeys": 100,
   "share": 0.9803921568627451,
   "per_hotkey": 0.00980392156862745
  },
  {
+  "case": "sybil split x16",
+  "strategy": "splitter",
+  "hotkeys": 16,
+  "share": 0.00980392156862745,
+  "per_hotkey": 0.0006127450980392157
+ },
+ {
+  "case": "stale data (31 days)",
+  "strategy": "honest",
+  "hotkeys": 1,
+  "share": 0.00985221322015775,
+  "per_hotkey": 0.00985221322015775
+ },
+ {
+  "case": "stale data (31 days)",
+  "strategy": "field",
+  "hotkeys": 100,
+  "share": 0.985221322015775,
+  "per_hotkey": 0.00985221322015775
+ },
+ {
+  "case": "stale data (31 days)",
+  "strategy": "stale",
+  "hotkeys": 1,
+  "share": 0.004926464764067223,
+  "per_hotkey": 0.004926464764067223
+ },
+ {
+  "case": "two miners, same bucket",
+  "strategy": "honest",
+  "hotkeys": 1,
+  "share": 0.009756094100879959,
+  "per_hotkey": 0.009756094100879959
+ },
+ {
+  "case": "two miners, same bucket",
+  "strategy": "field",
+  "hotkeys": 100,
+  "share": 0.9756094100879958,
+  "per_hotkey": 0.009756094100879959
+ },
+ {
+  "case": "two miners, same bucket",
+  "strategy": "duplicated",
+  "hotkeys": 2,
+  "share": 0.014634495811124273,
+  "per_hotkey": 0.007317247905562136
+ },
+ {
+  "case": "4x index jump in the last round",
+  "strategy": "honest",
+  "hotkeys": 1,
+  "share": 0.009806041878549969,
+  "per_hotkey": 0.009806041878549969
+ },
+ {
+  "case": "4x index jump in the last round",
+  "strategy": "field",
+  "hotkeys": 100,
+  "share": 0.9806041878549968,
+  "per_hotkey": 0.009806041878549969
+ },
+ {
+  "case": "4x index jump in the last round",
+  "strategy": "burst",
+  "hotkeys": 1,
+  "share": 0.009589770266453263,
+  "per_hotkey": 0.009589770266453263
+ },
+ {
+  "case": "S3 10x vs 2x OnDemand",
+  "strategy": "honest",
+  "hotkeys": 1,
+  "share": 0.009661832355235355,
+  "per_hotkey": 0.009661832355235355
+ },
+ {
+  "case": "S3 10x vs 2x OnDemand",
+  "strategy": "field",
+  "hotkeys": 100,
+  "share": 0.9661832355235356,
+  "per_hotkey": 0.009661832355235355
+ },
+ {
+  "case": "S3 10x vs 2x OnDemand",
+  "strategy": "s3_2x",
+  "hotkeys": 1,
+  "share": 0.012077466060614574,
+  "per_hotkey": 0.012077466060614574
+ },
+ {
+  "case": "S3 10x vs 2x OnDemand",
+  "strategy": "s3_10x",
+  "hotkeys": 1,
+  "share": 0.012077466060614574,
+  "per_hotkey": 0.012077466060614574
+ },
+ {
+  "case": "one 200 MB bucket vs no data",
+  "strategy": "honest",
+  "hotkeys": 1,
+  "share": 0.00980391458042735,
+  "per_hotkey": 0.00980391458042735
+ },
+ {
+  "case": "one 200 MB bucket vs no data",
+  "strategy": "field",
+  "hotkeys": 100,
+  "share": 0.9803914580427351,
+  "per_hotkey": 0.00980391458042735
+ },
+ {
   "case": "one 200 MB bucket vs no data",
   "strategy": "oversize",
   "hotkeys": 1,
-  "share": 0.004901960784313725,
-  "per_hotkey": 0.004901960784313725
+  "share": 0.004902313688418823,
+  "per_hotkey": 0.004902313688418823
  },
  {
   "case": "one 200 MB bucket vs no data",
   "strategy": "solo",
   "hotkeys": 1,
-  "share": 0.004901960784313725,
-  "per_hotkey": 0.004901960784313725
+  "share": 0.004902313688418823,
+  "per_hotkey": 0.004902313688418823
+ },
+ {
+  "case": "ageing data (29 days)",
+  "strategy": "honest",
+  "hotkeys": 1,
+  "share": 0.00982720328436275,
+  "per_hotkey": 0.00982720328436275
+ },
+ {
+  "case": "ageing data (29 days)",
+  "strategy": "field",
+  "hotkeys": 100,
+  "share": 0.982720328436275,
+  "per_hotkey": 0.00982720328436275
+ },
+ {
+  "case": "ageing data (29 days)",
+  "strategy": "ageing",
+  "hotkeys": 1,
+  "share": 0.007452468279362225,
+  "per_hotkey": 0.007452468279362225
+ },
+ {
+  "case": "one 150 MB bucket vs no data",
+  "strategy": "honest",
+  "hotkeys": 1,
+  "share": 0.00980391458042735,
+  "per_hotkey": 0.00980391458042735
+ },
+ {
+  "case": "one 150 MB bucket vs no data",
+  "strategy": "field",
+  "hotkeys": 100,
+  "share": 0.9803914580427351,
+  "per_hotkey": 0.00980391458042735
+ },
+ {
+  "case": "one 150 MB bucket vs no data",
+  "strategy": "just over",
+  "hotkeys": 1,
+  "share": 0.004902313688418823,
+  "per_hotkey": 0.004902313688418823
+ },
+ {
+  "case": "one 150 MB bucket vs no data",
+  "strategy": "solo",
+  "hotkeys": 1,
+  "share": 0.004902313688418823,
+  "per_hotkey": 0.004902313688418823
+ },
+ {
+  "case": "S3 uploads fail validation",
+  "strategy": "honest",
+  "hotkeys": 1,
+  "share": 0.009852059735317912,
+  "per_hotkey": 0.009852059735317912
+ },
+ {
+  "case": "S3 uploads fail validation",
+  "strategy": "field",
+  "hotkeys": 100,
+  "share": 0.9852059735317912,
+  "per_hotkey": 0.009852059735317912
+ },
+ {
+  "case": "S3 uploads fail validation",
+  "strategy": "bad s3",
+  "hotkeys": 1,
+  "share": 0.0049419667328909345,
+  "per_hotkey": 0.0049419667328909345
  },
  {
   "case": "honest, no copies (reference)",
@@ -388,15 +500,15 @@
   "case": "honest vs 9 copies, 0% service",
   "strategy": "honest",
   "hotkeys": 1,
-  "share": 0.005469155794555288,
-  "per_hotkey": 0.005469155794555288
+  "share": 0.005470239267018458,
+  "per_hotkey": 0.005470239267018458
  },
  {
   "case": "honest vs 9 copies, 0% service",
   "strategy": "field",
   "hotkeys": 100,
-  "share": 0.9945308442054447,
-  "per_hotkey": 0.009945308442054447
+  "share": 0.9945297607329815,
+  "per_hotkey": 0.009945297607329815
  },
  {
   "case": "honest vs 9 copies, 0% service",
@@ -423,21 +535,21 @@
   "case": "honest vs 9 copies, 1% service",
   "strategy": "honest",
   "hotkeys": 1,
-  "share": 0.005452546048813269,
-  "per_hotkey": 0.005452546048813269
+  "share": 0.005460463488115942,
+  "per_hotkey": 0.005460463488115942
  },
  {
   "case": "honest vs 9 copies, 1% service",
   "strategy": "field",
   "hotkeys": 100,
-  "share": 0.9927604850780463,
-  "per_hotkey": 0.009927604850780463
+  "share": 0.9927524521769345,
+  "per_hotkey": 0.009927524521769345
  },
  {
   "case": "honest vs 9 copies, 1% service",
   "strategy": "copier",
   "hotkeys": 9,
-  "share": 0.0017869688731404836,
-  "per_hotkey": 0.00019855209701560928
+  "share": 0.001787084334949633,
+  "per_hotkey": 0.00019856492610551476
  }
 ]

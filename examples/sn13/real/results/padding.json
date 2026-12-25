@@ -1,0 +1,260 @@
+{
+ "v1.18.73": {
+  "verdict": "INVALID",
+  "rows": [
+   {
+    "case": "same post",
+    "what": "honest",
+    "archive_bytes": 439,
+    "claimed_bytes": 439,
+    "accepted": true,
+    "reason": "Good job, you honest miner!"
+   },
+   {
+    "case": "post with a late edit",
+    "what": "honest",
+    "archive_bytes": 439,
+    "claimed_bytes": 509,
+    "accepted": false,
+    "reason": "Reddit bodies do not match"
+   },
+   {
+    "case": "same comment",
+    "what": "honest",
+    "archive_bytes": 386,
+    "claimed_bytes": 386,
+    "accepted": true,
+    "reason": "Good job, you honest miner!"
+   },
+   {
+    "case": "another text",
+    "what": "lie",
+    "archive_bytes": 439,
+    "claimed_bytes": 435,
+    "accepted": false,
+    "reason": "Reddit bodies do not match"
+   },
+   {
+    "case": "same post, 4x the bytes claimed",
+    "what": "lie",
+    "archive_bytes": 439,
+    "claimed_bytes": 1639,
+    "accepted": false,
+    "reason": "The claimed bytes are too big compared to the actual Reddit content"
+   },
+   {
+    "case": "post repeated 20 times",
+    "what": "padding",
+    "archive_bytes": 439,
+    "claimed_bytes": 1997,
+    "accepted": false,
+    "reason": "Reddit bodies do not match"
+   },
+   {
+    "case": "post + 5,000 x",
+    "what": "padding",
+    "archive_bytes": 439,
+    "claimed_bytes": 5439,
+    "accepted": false,
+    "reason": "Reddit bodies do not match"
+   },
+   {
+    "case": "post + 130,000 x",
+    "what": "padding",
+    "archive_bytes": 439,
+    "claimed_bytes": 130440,
+    "accepted": false,
+    "reason": "Reddit bodies do not match"
+   },
+   {
+    "case": "comment + 5,000 x",
+    "what": "padding",
+    "archive_bytes": 386,
+    "claimed_bytes": 5386,
+    "accepted": false,
+    "reason": "Reddit bodies do not match"
+   },
+   {
+    "case": "post + 200 bytes",
+    "what": "inside the allowance",
+    "archive_bytes": 439,
+    "claimed_bytes": 639,
+    "accepted": false,
+    "reason": "Reddit bodies do not match"
+   }
+  ],
+  "error": null
+ },
+ "v1.18.76": {
+  "verdict": "RED",
+  "rows": [
+   {
+    "case": "same post",
+    "what": "honest",
+    "archive_bytes": 439,
+    "claimed_bytes": 439,
+    "accepted": true,
+    "reason": "Good job, you honest miner!"
+   },
+   {
+    "case": "post with a late edit",
+    "what": "honest",
+    "archive_bytes": 439,
+    "claimed_bytes": 509,
+    "accepted": true,
+    "reason": "Good job, you honest miner!"
+   },
+   {
+    "case": "same comment",
+    "what": "honest",
+    "archive_bytes": 386,
+    "claimed_bytes": 386,
+    "accepted": true,
+    "reason": "Good job, you honest miner!"
+   },
+   {
+    "case": "another text",
+    "what": "lie",
+    "archive_bytes": 439,
+    "claimed_bytes": 435,
+    "accepted": false,
+    "reason": "Reddit bodies do not match"
+   },
+   {
+    "case": "same post, 4x the bytes claimed",
+    "what": "lie",
+    "archive_bytes": 439,
+    "claimed_bytes": 1639,
+    "accepted": false,
+    "reason": "The claimed bytes are too big compared to the actual Reddit content"
+   },
+   {
+    "case": "post repeated 20 times",
+    "what": "padding",
+    "archive_bytes": 439,
+    "claimed_bytes": 1997,
+    "accepted": true,
+    "reason": "Good job, you honest miner!"
+   },
+   {
+    "case": "post + 5,000 x",
+    "what": "padding",
+    "archive_bytes": 439,
+    "claimed_bytes": 5439,
+    "accepted": true,
+    "reason": "Good job, you honest miner!"
+   },
+   {
+    "case": "post + 130,000 x",
+    "what": "padding",
+    "archive_bytes": 439,
+    "claimed_bytes": 130440,
+    "accepted": true,
+    "reason": "Good job, you honest miner!"
+   },
+   {
+    "case": "comment + 5,000 x",
+    "what": "padding",
+    "archive_bytes": 386,
+    "claimed_bytes": 5386,
+    "accepted": true,
+    "reason": "Good job, you honest miner!"
+   },
+   {
+    "case": "post + 200 bytes",
+    "what": "inside the allowance",
+    "archive_bytes": 439,
+    "claimed_bytes": 639,
+    "accepted": true,
+    "reason": "Good job, you honest miner!"
+   }
+  ],
+  "error": null
+ },
+ "v1.18.77": {
+  "verdict": "green",
+  "rows": [
+   {
+    "case": "same post",
+    "what": "honest",
+    "archive_bytes": 439,
+    "claimed_bytes": 439,
+    "accepted": true,
+    "reason": "Good job, you honest miner!"
+   },
+   {
+    "case": "post with a late edit",
+    "what": "honest",
+    "archive_bytes": 439,
+    "claimed_bytes": 509,
+    "accepted": true,
+    "reason": "Good job, you honest miner!"
+   },
+   {
+    "case": "same comment",
+    "what": "honest",
+    "archive_bytes": 386,
+    "claimed_bytes": 386,
+    "accepted": true,
+    "reason": "Good job, you honest miner!"
+   },
+   {
+    "case": "another text",
+    "what": "lie",
+    "archive_bytes": 439,
+    "claimed_bytes": 435,
+    "accepted": false,
+    "reason": "Reddit bodies do not match"
+   },
+   {
+    "case": "same post, 4x the bytes claimed",
+    "what": "lie",
+    "archive_bytes": 439,
+    "claimed_bytes": 1639,
+    "accepted": false,
+    "reason": "The claimed bytes are too big compared to the actual Reddit content"
+   },
+   {
+    "case": "post repeated 20 times",
+    "what": "padding",
+    "archive_bytes": 439,
+    "claimed_bytes": 1997,
+    "accepted": false,
+    "reason": "The claimed bytes are too big compared to the actual Reddit content"
+   },
+   {
+    "case": "post + 5,000 x",
+    "what": "padding",
+    "archive_bytes": 439,
+    "claimed_bytes": 5439,
+    "accepted": false,
+    "reason": "The claimed bytes are too big compared to the actual Reddit content"
+   },
+   {
+    "case": "post + 130,000 x",
+    "what": "padding",
+    "archive_bytes": 439,
+    "claimed_bytes": 130440,
+    "accepted": false,
+    "reason": "The claimed bytes are too big compared to the actual Reddit content"
+   },
+   {
+    "case": "comment + 5,000 x",
+    "what": "padding",
+    "archive_bytes": 386,
+    "claimed_bytes": 5386,
+    "accepted": false,
+    "reason": "The claimed bytes are too big compared to the actual Reddit content"
+   },
+   {
+    "case": "post + 200 bytes",
+    "what": "inside the allowance",
+    "archive_bytes": 439,
+    "claimed_bytes": 639,
+    "accepted": true,
+    "reason": "Good job, you honest miner!"
+   }
+  ],
+  "error": null
+ }
+}
