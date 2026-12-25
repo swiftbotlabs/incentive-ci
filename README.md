@@ -77,7 +77,7 @@ match, and the other seven are off by at most 0.03% of the total ([OVER_TIME.md]
 the six epochs we looked at from 3 to 12 December all miss by 0.2%, the two from 14 and 15 December match.
 
 **A side question, settled with the same reader:** does burning miner pay cost a subnet its share of the emission? The documentation says yes in one place and no in another. On
-chain, yes until 15 December 2026, and no since runtime 506 ([measured at twelve blocks](https://github.com/swiftbotlabs/incentive-ci/blob/main/examples/mainnet/emission/README.md)).
+chain, yes until 15 December 2026, and no since runtime 506 ([measured at twelve blocks, confirmed in the source](https://github.com/swiftbotlabs/incentive-ci/blob/main/examples/mainnet/emission/README.md)).
 
 **2. Real scores.** SN13's validators publish their logs. `examples/sn13/live/read_log.py` turns one into numbers per miner, and nothing else:
 the logs also hold other people's posts. For one validator on 24 and 25 December, 32 weight settings with

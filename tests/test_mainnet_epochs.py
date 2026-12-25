@@ -83,9 +83,9 @@ class EmissionShare(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("emission_compare", os.path.join(H, "emission", "compare.py")); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
         C = [m.compare(d) for d in m.load()]; self.assertEqual(len(C), 12); text = open(os.path.join(H, "emission", "README.md"), encoding="utf-8").read()
         for c in C:
-            before = c["runtime"] < 506
+            before, now = c["runtime"] < 506, c["older rule"] if c["runtime"] < 506 else c["price alone"]
             self.assertEqual(c["older rule"] < c["price alone"], before, c); self.assertEqual(c["their share"] < 1e-6, before, c)
-            self.assertLess(min(c["older rule"], c["price alone"]), 0.015); self.assertIn(f"| {c['block']} | {c['runtime']} | {c['older rule']:.2%} | {c['price alone']:.2%} | {c['subnets']} | {c['their share']:.2%} |", text)
+            self.assertLess(now, 1e-5 if c["runtime"] < 600 else 0.035, c); self.assertIn(m.row(c), text)
 
 
 if __name__ == "__main__":
