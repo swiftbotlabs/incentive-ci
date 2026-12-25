@@ -78,14 +78,15 @@ class MainnetEpochs(unittest.TestCase):
 
 
 class EmissionShare(unittest.TestCase):
-    def test_the_rule_changed_with_runtime_506(self):
+    def test_each_rule_is_exact_in_its_own_time_and_only_there(self):
         import importlib.util
         spec = importlib.util.spec_from_file_location("emission_compare", os.path.join(H, "emission", "compare.py")); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
         C = [m.compare(d) for d in m.load()]; self.assertEqual(len(C), 12); text = open(os.path.join(H, "emission", "README.md"), encoding="utf-8").read()
         for c in C:
-            before, now = c["runtime"] < 506, c["older rule"] if c["runtime"] < 506 else c["price alone"]
-            self.assertEqual(c["older rule"] < c["price alone"], before, c); self.assertEqual(c["their share"] < 1e-6, before, c)
-            self.assertLess(now, 1e-5 if c["runtime"] < 600 else 0.035, c); self.assertIn(m.row(c), text)
+            for rule, off in c["off"].items():
+                if rule == m.rule_of(c["runtime"]): self.assertLess(off, 4e-6, c)
+                elif off is not None: self.assertGreater(off, 0.015, c)
+            self.assertEqual(c["their share"] < 1e-6, c["runtime"] < 506, c); self.assertIn(m.row(c), text)
 
 
 if __name__ == "__main__":
