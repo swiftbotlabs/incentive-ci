@@ -61,14 +61,15 @@ Scripted miners show whether a cheat can pay. These three commands use what real
 **1. Does our consensus step agree with the chain?** `incentive-ci epoch --netuid 13` reads one real mainnet epoch from a public archive node
 (no key, about 10 seconds) and compares what the chain paid with what our step pays on the same inputs. For 78 subnets, every one
 that meets a rule anyone can apply again (`examples/mainnet/check_list.py`), **77 match and one misses narrowly** (subnet 51, cause not found);
-4,171 paid miners.
+4,171 paid uids (in 31 subnets one of them is the owner's own).
 All of them, the miss included: [examples/mainnet/RESULTS.md](examples/mainnet/RESULTS.md).
-This holds for the present chain. On SN13 the step matched at runtime versions 508, 600 and 602; at 498 and 499 (early December) it was off by
-0.2 to 0.3% of the total, at 502 by 0.006%.
+That is one moment on 25 December. It does not mean that every epoch matches: on SN13, single epochs of the week before miss by up to 0.1% of the
+total, among others that match, and all epochs we looked at from the first half of December miss, most by 0.2 to 0.3%. We are measuring how often.
 
 **2. Real scores.** SN13's validators publish their logs. `examples/sn13/live/read_log.py` turns one into numbers per miner, and nothing else:
-the logs also hold other people's posts. For one validator on 24 and 25 December, 27 weight settings: our score, rebuilt from the parts, equals
-the weight it printed for each of up to 245 miners, worst difference 6 in 100,000. Its rows on the chain are the lists it had printed about an
+the logs also hold other people's posts. For one validator on 24 and 25 December, 32 weight settings with
+26 to 245 miners each: our score, rebuilt from the parts, equals the weight it printed for every one of them, worst difference 6 in 100,000. Three more
+values are left out, because a multiplier the log never printed had to be worked out from the weight itself. Its rows on the chain are the lists it had printed about an
 hour and a half earlier; the few that differ belong to miners who re-registered in between.
 
 **3. Who gains, who loses?** `incentive-ci impact` runs two versions of the scoring code on those numbers. Remove one safety rule, the cap that
@@ -77,11 +78,12 @@ keeps the data part of a score below the service part (`rewards/miner_scorer.py`
 | the same one-line change, on real miners | ordinary day, 25 Dec 06:07 UTC | bad night, 7 Dec 04:54 UTC |
 |---|---|---|
 | miner weight of that validator that moves | 0.00% | **14.84%** |
-| largest single share | 0.43% -> 0.43% | 0.53% -> 2.15% |
+| the miner that gains most | none gains | 0.37% -> 2.15% |
 
 SN13's own scorer (v1.18.77, in a sandbox) and our copy of its formula agree on every miner to about 1 in 10 million. A test on a quiet
-day would have waved the change through. These are one validator's weights, not pay: the epochs of that night ran on a chain version our
-step does not match. If every validator ran a change is an estimate, and the table says so.
+day would have waved the change through. These are one validator's weights without the owner's 70%, not pay: we do not reproduce the epochs of that night.
+For a day whose epoch we do reproduce, the command also prints two pay tables: if only this validator ran the change, and, marked as an
+assumption, if every validator did.
 
 **What made that night bad.** In SN13 v1.18.76 a Reddit post passed the check if it merely started with the real text, and was then measured by
 the miner's own, padded copy. SN13 found and fixed it itself in v1.18.77 on 7 December; its code comment speaks of indexes inflated about 400
@@ -89,14 +91,15 @@ times. That is claimed data, not pay. `examples/sn13/real/padding.py` asks SN13'
 
 | release | honest late edit | padded post |
 |---|---|---|
-| v1.18.73 | refused | refused |
+| v1.18.73 | refused (our check calls this release invalid, not green) | refused |
 | v1.18.76 | accepted | **accepted, up to 297 times the real size in our cases** |
 | v1.18.77 | accepted | refused |
 
 The change that let honest edits through had opened the door to padding. We wrote this check after the event; it would have been red on that
 change. The logs show counted data jumping, not who padded, so we name no miner.
-Limits: one validator, one past epoch, incentive only. For 5 to 8 December our rebuilt scores have a median error of 1 in 100,000, but a few
-single miners are off by more, the worst by 25%, and we have not explained those.
+Limits: one validator, one past epoch, incentive only. For 5 to 8 December our rebuilt scores have a median error of 1 in 100,000 over
+51,077 checks, but 24 are off by more than 1%, the worst by 25%, and we have not explained those. Another 172 are left out: a multiplier the log
+never printed had to be worked out from the weight itself, so they would match by construction.
 
 ## Add it to your subnet in one command
 For a subnet built from opentensor/bittensor-subnet-template, run this in the subnet repository's root:
