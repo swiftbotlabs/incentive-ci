@@ -1,5 +1,6 @@
 """incentive-ci run <dir> [--economics FILE] [--json FILE] [--mutate NAME] [pytest args...]
 incentive-ci mutants <dir> [--prefix NAME] [--known A,B] [--md FILE]
+incentive-ci epoch --netuid N [--block B] [--json FILE]
 incentive-ci init [PATH] [--force] [--package NAME] [--ci github|gitlab]
 
 run: runs the incentive tests in <dir> with the plugin loaded and prints what each strategy earned. Exit code = pytest's (0 = no
@@ -9,6 +10,9 @@ mutants: the mutation report. Runs the tests once per mutation and proposal in t
 for each, which tests caught it. A mutation no test catches is a SURVIVOR: a scoring rule a commit could break with CI still green.
 Exit code 1 if any survivor is not listed in --known (or a run errors), else 0. Proposals never fail the report: it says which
 known issues (strict xfail) they fix and which tests they break.
+
+epoch: reads one real mainnet epoch (public archive node, read-only) and compares what the chain paid with our consensus step. See
+incentive_ci/epoch.py. Exit code 0 = match, 1 = miss, 2 = could not be compared.
 
 init: adds Incentive CI to a subnet built from bittensor-subnet-template (tests/incentives + a push workflow; --ci gitlab: a GitLab CI job). See incentive_ci/init.py.
 """
@@ -139,7 +143,17 @@ def main(argv=None) -> int:
     i.add_argument("--package", default=None, help="the subnet package dir, if more than one looks like the template's")
     i.add_argument("--ci", default="github", choices=["github", "gitlab"],
                    help="where the push check runs: a GitHub Actions workflow (default) or a GitLab CI job")
+    e = sub.add_parser("epoch", help="compare one real mainnet epoch with our consensus step (read-only)")
+    e.add_argument("--netuid", type=int, required=True)
+    e.add_argument("--block", type=int, default=None, help="use the newest epoch at or before this block (default: now)")
+    e.add_argument("--url", default=None, help="another archive node")
+    e.add_argument("--json", default=None, help="also write what was read here")
     a, rest = p.parse_known_args(argv)
+    if a.cmd == "epoch":
+        if rest:
+            p.error(f"unknown arguments: {rest}")
+        from .epoch import ARCHIVE, main as epoch_main
+        return epoch_main(a.netuid, a.block, a.url or ARCHIVE, a.json)
     if a.cmd == "init":
         if rest:
             p.error(f"unknown arguments: {rest}")
