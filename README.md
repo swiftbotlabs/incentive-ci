@@ -59,8 +59,8 @@ yuma-simulation bridge, which pass with yuma-simulation installed); SN13 -> 21 p
 Scripted miners show whether a cheat can pay. These three commands use what really happened.
 
 **1. Does our consensus step agree with the chain?** `incentive-ci epoch --netuid 13` reads one real mainnet epoch from a public archive node
-(no key, about 10 seconds) and compares what the chain paid with what our step pays on the same inputs. For 73 subnets, chosen by a rule and
-fixed before the run, **72 match and one misses narrowly** (subnet 51, cause not found); 4,128 paid miners.
+(no key, about 10 seconds) and compares what the chain paid with what our step pays on the same inputs. For 73 subnets, chosen by a
+rule that anyone can apply again (`examples/mainnet/check_list.py`), **72 match and one misses narrowly** (subnet 51, cause not found); 4,128 paid miners.
 All of them, the miss included: [examples/mainnet/RESULTS.md](examples/mainnet/RESULTS.md).
 This holds for the present chain. On SN13 the step matched at runtime versions 508, 600 and 602; at 498 and 499 (early December) it was off by
 0.2 to 0.3% of the total, at 502 by 0.006%.

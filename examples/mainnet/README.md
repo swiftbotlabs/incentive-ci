@@ -1,8 +1,9 @@
 # Mainnet epochs against our consensus step
 
-LIST.json was fixed and committed before any epoch on it was run, by a rule and not by hand: every subnet that had at least two paid miners
-and two validator permits at that block. One exception to "before": subnet 13's epoch 9798574 was looked at first, while we worked out at
-which block hidden weights have to be read. All results are published, misses included.
+The list was not picked by hand. LIST.json is a rule applied at one block: every subnet that had at least two paid miners and two validator
+permits. `python3 examples/mainnet/check_list.py` applies the rule to the chain again and must give the same 73. The list was made before the
+epochs were compared, except subnet 13's epoch 9798574: we had looked at that one first, to work out at which block hidden weights have to be
+read. All results are published, misses included.
 Limits: one epoch per subnet, incentive only (no bonds, no dividends), first mechanism only.
 
 - [RESULTS.md](RESULTS.md): the table, 72 of 73 match, and the one that does not.

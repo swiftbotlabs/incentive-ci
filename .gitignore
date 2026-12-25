@@ -10,3 +10,6 @@ build/
 dist/
 examples/subnet_template/.src
 !examples/testnet/**/*.json
+!examples/mainnet/LIST.json
+!examples/mainnet/results/*.json
+!examples/sn13-in-repo/incentive_tests/real_miners/*.json
