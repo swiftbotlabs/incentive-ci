@@ -14,6 +14,9 @@ known issues (strict xfail) they fix and which tests they break.
 epoch: reads one real mainnet epoch (public archive node, read-only) and compares what the chain paid with our consensus step. See
 incentive_ci/epoch.py. Exit code 0 = match, 1 = miss, 2 = could not be compared.
 
+impact: runs two versions of the scoring code on real miners' numbers and shows who gains and who loses in a real epoch. See
+incentive_ci/impact.py.
+
 init: adds Incentive CI to a subnet built from bittensor-subnet-template (tests/incentives + a push workflow; --ci gitlab: a GitLab CI job). See incentive_ci/init.py.
 """
 from __future__ import annotations
@@ -148,7 +151,18 @@ def main(argv=None) -> int:
     e.add_argument("--block", type=int, default=None, help="use the newest epoch at or before this block (default: now)")
     e.add_argument("--url", default=None, help="another archive node")
     e.add_argument("--json", default=None, help="also write what was read here")
+    x = sub.add_parser("impact", help="which real miners gain and lose if the scoring code changes (SN13)")
+    for f in ("--base-code", "--head-code", "--base", "--head", "--state", "--time", "--md"):
+        x.add_argument(f, default=None)
+    x.add_argument("--epoch", required=True, help="a file from: incentive-ci epoch --json")
+    x.add_argument("--validator", type=int, required=True, help="uid of the validator whose numbers are in --state")
+    x.add_argument("--title", default="Scoring change: who gains, who loses")
     a, rest = p.parse_known_args(argv)
+    if a.cmd == "impact":
+        if rest:
+            p.error(f"unknown arguments: {rest}")
+        from .impact import main as impact_main
+        return impact_main(a)
     if a.cmd == "epoch":
         if rest:
             p.error(f"unknown arguments: {rest}")
