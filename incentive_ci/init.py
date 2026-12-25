@@ -17,12 +17,13 @@ Existing files are never overwritten without --force. Exit codes: 0 written, 1 r
 from __future__ import annotations
 
 import ast
+import io
 import os
 import sys
 from dataclasses import dataclass, field
 from typing import List, Optional, Tuple
 
-ACTION = "swiftbotlabs/incentive-ci@v0.4.2"
+ACTION = "swiftbotlabs/incentive-ci@v0.4.3"
 TESTS_DIR = "tests/incentives"
 WORKFLOW = ".github/workflows/incentive-ci.yml"
 GITLAB_JOB = ".gitlab/incentive-ci.yml"
@@ -498,13 +499,8 @@ def _inside(root: str, path: str) -> bool:
     return r == root or r.startswith(root + os.sep)
 
 
-def write(lay: Layout, force: bool, out=None, ci: str = "github") -> int:
-    out = out or sys.stdout
-    root = lay.root
-    if ci not in CI_KINDS:
-        print(f"incentive-ci init: --ci must be one of {', '.join(CI_KINDS)}", file=sys.stderr)
-        return 2
-    files = plan(lay, _version(), ci)
+def _safe_write(root: str, files, force: bool, out) -> int:
+    """Write (relative path, content, overwrite-protected) files. Returns 0, or 1 when nothing (or not everything) was written."""
     targets = [(rel, os.path.join(root, *rel.split("/")), content, protected) for rel, content, protected in files]
     for rel, p, _, _ in targets:                      # never write through a link, or into a directory outside the repository
         d = os.path.dirname(p)
@@ -518,16 +514,6 @@ def write(lay: Layout, force: bool, out=None, ci: str = "github") -> int:
         print("incentive-ci init: refusing to overwrite existing files (nothing was written):\n"
               + "\n".join(f"  {r}" for r in exists) + "\nRe-run with --force to replace them.", file=sys.stderr)
         return 1
-    here = os.path.realpath(os.getcwd())
-    shown = os.path.relpath(root, here) if _inside(here, root) else root
-    print(f"incentive-ci init: subnet package `{lay.package}` in {shown}", file=out)
-    print(f"  reward:        {lay.reward_file or 'NOT FOUND'}" + (" :: get_rewards" if lay.reward_file else ""), file=out)
-    print(f"  score update:  {lay.update_file or 'NOT FOUND'}" + (f" :: {lay.update_qualname}" if lay.update_file else ""), file=out)
-    print(f"  defaults:      sample_size={lay.sample_size if lay.sample_size is not None else 'NOT FOUND'}, "
-          f"moving_average_alpha={lay.alpha if lay.alpha is not None else 'NOT FOUND'}"
-          + (f" ({lay.config_file})" if lay.config_file else ""), file=out)
-    if lay.override_note:
-        print(f"  note:          {lay.override_note}", file=out)
     for rel, p, content, protected in targets:
         if not protected and os.path.lexists(p):
             continue
@@ -542,20 +528,50 @@ def write(lay: Layout, force: bool, out=None, ci: str = "github") -> int:
             print(f"incentive-ci init: could not write {rel}: {e.strerror or e}", file=sys.stderr)
             return 1
         print(f"wrote {rel}" + (" (replaced)" if rel in exists else ""), file=out)
+    return 0
+
+
+def _shown(root: str) -> str:
+    here = os.path.realpath(os.getcwd())
+    return os.path.relpath(root, here) if _inside(here, root) else root
+
+
+def _next_steps(root: str, ci: str, out, note: str) -> None:
+    if ci == "gitlab":
+        existing = _read(os.path.join(root, GITLAB_ROOT))
+        if existing is not None and not _includes_job(existing) and not existing.startswith("# Written by `incentive-ci init"):
+            print(f"\n{GITLAB_ROOT} already exists and was not changed. Add this to it so the job runs:\n{GITLAB_INCLUDE}"
+                  f"(if it already has an `include:` list, add only the `- local: {GITLAB_JOB}` line to that list)", file=out)
+    cd = "" if os.path.realpath(os.getcwd()) == root else f"cd {_shown(root)} && "
+    print(f"\nnext: {cd}incentive-ci run {TESTS_DIR}", file=out)
+    print(note.format(where="the GitLab job" if ci == "gitlab" else "the workflow"), file=out)
+
+
+def write(lay: Layout, force: bool, out=None, ci: str = "github") -> int:
+    out = out or sys.stdout
+    root = lay.root
+    if ci not in CI_KINDS:
+        print(f"incentive-ci init: --ci must be one of {', '.join(CI_KINDS)}", file=sys.stderr)
+        return 2
+    head = io.StringIO()
+    print(f"incentive-ci init: subnet package `{lay.package}` in {_shown(root)}", file=head)
+    print(f"  reward:        {lay.reward_file or 'NOT FOUND'}" + (" :: get_rewards" if lay.reward_file else ""), file=head)
+    print(f"  score update:  {lay.update_file or 'NOT FOUND'}" + (f" :: {lay.update_qualname}" if lay.update_file else ""), file=head)
+    print(f"  defaults:      sample_size={lay.sample_size if lay.sample_size is not None else 'NOT FOUND'}, "
+          f"moving_average_alpha={lay.alpha if lay.alpha is not None else 'NOT FOUND'}"
+          + (f" ({lay.config_file})" if lay.config_file else ""), file=head)
+    if lay.override_note:
+        print(f"  note:          {lay.override_note}", file=head)
+    done = io.StringIO()
+    rc = _safe_write(root, plan(lay, _version(), ci), force, done)
+    if rc:
+        return rc
+    out.write(head.getvalue() + done.getvalue())
     if lay.todos:
         print(f"\n{len(lay.todos)} TODO(incentive-ci) marker(s) to resolve in {TESTS_DIR}/adapter.py:", file=out)
         for t in lay.todos:
             print(f"  - {t}", file=out)
-    if ci == "gitlab":
-        gl = os.path.join(root, GITLAB_ROOT)
-        existing = _read(gl)
-        if existing is not None and not _includes_job(existing) and not existing.startswith("# Written by `incentive-ci init"):
-            print(f"\n{GITLAB_ROOT} already exists and was not changed. Add this to it so the job runs:\n{GITLAB_INCLUDE}"
-                  f"(if it already has an `include:` list, add only the `- local: {GITLAB_JOB}` line to that list)", file=out)
-    cd = "" if here == root else f"cd {shown} && "
-    print(f"\nnext: {cd}incentive-ci run {TESTS_DIR}", file=out)
-    where = "the GitLab job" if ci == "gitlab" else "the workflow"
-    print(f"(needs numpy, which the template's reward code imports; commit the files and {where} runs on every push)", file=out)
+    _next_steps(root, ci, out, "(needs numpy, which the template's reward code imports; commit the files and {where} runs on every pull request)")
     return 0
 
 
@@ -563,6 +579,7 @@ def main(path: str, force: bool, package: Optional[str] = None, ci: str = "githu
     try:
         lay = detect(path, package)
     except NoLayout as e:
-        print(f"incentive-ci init: {e}", file=sys.stderr)
+        print(f"incentive-ci init: {e}\nFor any other layout, name your scoring function: "
+              "incentive-ci init --scorer package.module:function", file=sys.stderr)
         return 2
     return write(lay, force, ci=ci)

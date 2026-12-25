@@ -20,7 +20,7 @@ miner it copies earns. The no-copying test turns red at every number of copies w
 ## What a team does
 | step | subnet built from the official template | any other subnet |
 |---|---|---|
-| set up | `incentive-ci init` (GitHub, or `--ci gitlab`); the template is archived, its layout is still common | we write it with them: an adapter that calls their scoring function, and tests for their own cheats |
+| set up | `incentive-ci init` (GitHub, or `--ci gitlab`); the template is archived, its layout is still common | `incentive-ci init --scorer module:function`, then describe an honest and a useless answer in the adapter; we help with the cheats that are specific to the subnet |
 | review | a test folder and a CI file; no change to their code | the same |
 | after that | every pull request is checked | the same |
 

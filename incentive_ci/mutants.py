@@ -7,9 +7,13 @@ passes) and which it breaks.
 
 Each entry patches module attributes of a port or adapter for the duration of one test run (one subprocess per entry in the report).
 Select one with `incentive-ci run <dir> --mutate NAME` (sets INCENTIVE_CI_MUTATION; the pytest plugin applies it at start-up).
+
+Your own subnet needs no catalogue here: <dir>/mutations.py lists lines of your scoring code and what a careless commit could make of them.
+Their names start with "own:". The change is made while the file is imported (scorer.import_scorer); the file itself is never written.
 """
 from __future__ import annotations
 
+import ast
 import importlib
 import os
 from dataclasses import dataclass
@@ -48,6 +52,34 @@ def load(prefix: str) -> List[Entry]:
     if mod:
         importlib.import_module(mod)
     return [e for n, e in REGISTRY.items() if n.split(":", 1)[0] == prefix]
+
+
+class BadList(ValueError):
+    pass
+
+
+def own(path: str) -> Dict[str, dict]:
+    """MUTATIONS in <path>/mutations.py -> {"own:name": {"file", "old", "new"}}. The file is read with ast, not run."""
+    file = os.path.join(path, "mutations.py")
+    if not os.path.isfile(file):
+        return {}
+    with open(file, encoding="utf-8") as f:
+        try:
+            tree = ast.parse(f.read())
+            found = [ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign) and [getattr(t, "id", "") for t in n.targets] == ["MUTATIONS"]]
+        except (SyntaxError, ValueError) as e:
+            raise BadList(f"{file}: MUTATIONS has to be a plain dictionary of texts ({e})")
+    out = {}
+    for name, v in (found[0] if found and isinstance(found[0], dict) else {}).items():
+        if not (isinstance(name, str) and isinstance(v, tuple) and len(v) == 3 and all(isinstance(x, str) for x in v) and v[1] and v[1] != v[2]):
+            raise BadList(f"{file}: {name!r} has to be (file, the code as it is, the code after the change)")
+        out["own:" + name] = dict(zip(("file", "old", "new"), v))
+    return out
+
+
+def own_entries(path: str) -> List[Entry]:
+    one = lambda text: " ".join(text.split())
+    return [Entry(n, f"`{one(e['old'])}` becomes `{one(e['new'])}`".replace("|", "\\|"), e["file"], "mutation") for n, e in own(path).items()]
 
 
 def apply_from_env() -> Optional[str]:

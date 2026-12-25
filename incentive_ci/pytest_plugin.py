@@ -11,6 +11,9 @@ from typing import List
 import pytest
 
 from .core import Economics, Result, simulate
+from .scorer import install_edit
+
+install_edit()                              # only with `--mutate own:NAME`: before any conftest.py is imported
 
 
 def pytest_configure(config):
@@ -18,6 +21,16 @@ def pytest_configure(config):
     name = apply_from_env()                 # INCENTIVE_CI_MUTATION, set by `incentive-ci run --mutate NAME`
     if name:
         config._ic_mutation = name
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_sessionfinish(session, exitstatus):
+    """A mutation in a file that the tests never import proves nothing: that is an error, not a rule that no test guards."""
+    from . import scorer
+    if os.environ.get(scorer.EDIT) and not scorer.edited and exitstatus in (0, 1):
+        why = scorer.problems[0] if scorer.problems else f"the scoring never imported {json.loads(os.environ[scorer.EDIT])['file']} through import_scorer"
+        print(f"\nERROR mutation not applied: {why}")
+        session.exitstatus = 3
 
 
 def pytest_addoption(parser):

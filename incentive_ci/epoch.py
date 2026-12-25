@@ -1,6 +1,6 @@
-"""incentive-ci epoch --netuid N [--block B]: one real epoch of a mainnet subnet, read-only, against our consensus step.
+"""incentive-ci epoch --netuid N [--network test] [--block B] [-v]: one real epoch of a subnet, read-only, against our consensus step.
 
-Reads what the validators had stored (weights, stake, permits) and what the chain paid, from a public archive node: no key, no SDK,
+Reads what the validators had stored (weights, stake, permits) and what the chain paid, from a public node: no key, no SDK,
 nothing is sent. Then runs incentive_ci.consensus on the same inputs and compares every miner's share.
 
 What is read where (epoch block E):
@@ -15,7 +15,9 @@ import hashlib, json, struct, sys, time, urllib.request
 from .consensus import yuma_lite
 
 ARCHIVE = "https://archive.chain.opentensor.ai"
-TOL = 3 / 65535          # the chain stores shares in steps of 1/65535; three steps
+NODES = {"finney": ARCHIVE, "test": "https://test.finney.opentensor.ai"}      # the testnet node keeps only recent state: no old blocks there
+STEP = 1 / 65535         # the chain stores each miner's share in steps of 1/65535
+TOL = 3 * STEP           # our choice: room for the rounding of weights, stakes and shares on the way
 
 M = (1 << 64) - 1
 P1, P2, P3, P4, P5 = 11400714785074694791, 14029467366897019727, 1609587929392839161, 9650029242287828579, 2870177450012600261
@@ -57,7 +59,7 @@ class ReadError(RuntimeError): pass
 
 
 class Node:
-    def __init__(self, url=ARCHIVE, pause=0.4): self.url, self.pause = url, pause
+    def __init__(self, url=ARCHIVE, pause=0.4, say=lambda text: None): self.url, self.pause, self.say = url, pause, say
     def rpc(self, method, params):
         body = json.dumps({"id": 1, "jsonrpc": "2.0", "method": method, "params": params}).encode()
         for k in range(4):
@@ -68,7 +70,7 @@ class Node:
                 return r["result"]
             except (OSError, ValueError, ReadError) as e:
                 if k == 3: raise ReadError(f"node read failed after 4 tries: {e}")
-                time.sleep(6 * (k + 1))      # public nodes answer 429 when pushed
+                self.say(f"no usable answer ({str(e)[:80]}), trying again in {6 * (k + 1)} s"); time.sleep(6 * (k + 1))      # public nodes answer 429 when pushed
     def head(self): return int(self.rpc("chain_getHeader", [])["number"], 16)
     def hash(self, n):
         h = self.rpc("chain_getBlockHash", [n])
@@ -120,12 +122,14 @@ def waiting_commits(node, netuid, at):
 
 
 def read(node, n, block=None):
+    node.say(f"asking {node.url} for the newest epoch of subnet {n}" + (f" at or before block {block}" if block is not None else ""))
     E = last_epoch(node, n, block); hin, hout = node.hash(E - 1), node.hash(E)
     names = ("SubnetworkN", "ValidatorPermit", "Tempo", "ActivityCutoffFactorMilli", "Kappa", "CommitRevealWeightsEnabled", "SubnetOwnerHotkey")
     mk = key("MechanismCountCurrent", t64c(struct.pack("<H", n)))
     q = node.query([key(i, u16(n)) for i in names] + [key("TaoWeight"), key("StakeThreshold"), mk], hin); g = lambda i: q.get(key(i, u16(n)))
     N = num(g("SubnetworkN")); uids = list(range(N)); hidden = num(g("CommitRevealWeightsEnabled"), 1) == 1
     if not N: raise ReadError(f"no subnet {n} at block {E}")
+    node.say(f"block {E}: reading the weights, stakes and pay of {N} hotkeys (about 10 seconds)")
     q2 = node.query([key(i, u16(n), u16(u)) for u in uids for i in ("Keys", "BlockAtRegistration")], hin)
     hk = [raw(q2[key("Keys", u16(n), u16(u))]) for u in uids]
     qw = node.query([key("Weights", u16(n), u16(u)) for u in uids] + [key("LastUpdate", u16(n))], hout if hidden else hin)
@@ -171,13 +175,27 @@ def compare(d, **kw):
     return {"verdict": v, "max_diff": abs(diff[w]) if diff else 0.0, "uid": w, "paid": paid, "validators": sum(1 for r in rows if r), "distinct_rows": distinct, "shares": p}
 
 
-def main(netuid, block=None, url=ARCHIVE, out=None):
-    try: d = read(Node(url), netuid, block)
-    except ReadError as e: print(f"incentive-ci epoch: {e}", file=sys.stderr); return 2
+def differences(d, c, top=5):
+    """the miners where we are furthest from the chain: uid, share the chain paid, share we calculate, difference in steps of 1/65535"""
+    rows = [(j, x * STEP, c["shares"].get(j, 0.0)) for j, x in enumerate(d["incentive_u16"])]
+    return [(j, paid, ours, (ours - paid) / STEP) for j, paid, ours in sorted(rows, key=lambda r: -abs(r[2] - r[1]))[:top]]
+
+
+def main(netuid, block=None, url=ARCHIVE, out=None, verbose=False):
+    say = lambda text: print(f"incentive-ci epoch: {text}", file=sys.stderr, flush=True)      # not on stdout: the result stays easy to parse
+    try: d = read(Node(url, say=say), netuid, block)
+    except ReadError as e: say(e); return 2
     if out:
         with open(out, "w") as f: json.dump(d, f)
     c = compare(d)
     print(f"subnet {netuid}, epoch at block {d['block']}: {c['validators']} validators with {c['distinct_rows']} different weight lists, {c['paid']} paid miners"
           + (f", first of {d['mechanisms']} mechanisms" if d["mechanisms"] > 1 else ""))
-    print(f"{c['verdict']}: largest difference {c['max_diff']:.2e} of the total, uid {c['uid']} (limit {TOL:.1e})")
+    if c["verdict"] in ("match", "miss"):
+        print(f"{c['verdict']}: largest difference {c['max_diff']:.2e} of the total, uid {c['uid']} (limit {TOL:.1e})")
+        print(f"  compared: each miner's share of the pay, on the chain and calculated here from the same weights and stakes\n"
+              f"  limit: 3 steps of 1/65535, the step in which the chain stores a share. Three is our choice, to leave room for rounding\n  node: {url}")
+        if verbose:
+            print(f"  the {min(5, len(d['hotkeys']))} largest differences:\n  {'uid':>5} {'chain paid':>11} {'calculated':>11} {'steps off':>10}")
+            for j, paid, ours, steps in differences(d, c): print(f"  {j:>5} {paid:>11.4%} {ours:>11.4%} {steps:>+10.2f}")
+    else: print(f"{c['verdict']} (node: {url})")
     return 1 if c["verdict"] == "miss" else 2 if c["verdict"] == "nothing to compare" else 0

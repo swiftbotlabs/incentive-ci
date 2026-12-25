@@ -16,6 +16,10 @@ that breaks one of the payment rules the suite holds turns red. It covers the ch
 **Checked on mainnet:** our consensus step matches 77 of 78 real epochs, and `incentive-ci impact` shows what a change would do to real
 miners ([Real miners](https://github.com/swiftbotlabs/incentive-ci/#real-miners-what-a-scoring-change-does-to-them)).
 
+**First outside team:** the maker of [GlassBox](https://github.com/KINGots7/glassbox-subnet) (testnet subnet 768) ran v0.4.2 on 25 December: "super fast, lightweight
+install (no heavy deps) and matched block 9799654". They also found it silent for 15 seconds, too terse, and unclear for a subnet that is
+neither SN13 nor the template. v0.4.3, the same day, fixes those three.
+
 Two live subnets ship as examples, each with a port that cites its source lines and an adapter that runs the subnet's own code: SN13 Data
 Universe, and Synth (SN50) in one of its competitions, Crypto 24h. A subnet adds the suite with a test folder and one CI file.
 Built for the 2026 Bittensor Global Hackathon (Developer Tools & Infrastructure), from 1 December 2026.
@@ -50,7 +54,7 @@ one 200 MB bucket vs no data       oversize             1   0.00490     0.00490 
 21 passed, 2 xfailed
 ```
 
-Suites (run 25 Dec 2026 at v0.4.2): tool tests `pytest tests` -> 87 passed, 2 skipped (the skipped tests are the
+Suites (run 25 Dec 2026 at v0.4.3): tool tests `pytest tests` -> 101 passed, 2 skipped (the skipped tests are the
 yuma-simulation bridge, which pass with yuma-simulation installed); SN13 -> 21 passed, 2 xfailed (also on SN13's own code,
 `examples/sn13/real/`); Synth -> 6 passed, 2 xfailed; subnet template (run `examples/subnet_template/fetch.sh` first) -> 2 passed,
 3 xfailed (in CI).
@@ -60,7 +64,8 @@ Scripted miners show whether a cheat can pay. These three commands use what real
 
 **1. Does our consensus step agree with the chain?** `pip install incentive-ci && incentive-ci epoch --netuid 13` reads one real
 mainnet epoch from a public archive node
-(no key, about 10 seconds) and compares what the chain paid with what our step pays on the same inputs. For 78 subnets, every one
+(no key, about 15 seconds) and compares what the chain paid with what our step pays on the same inputs. Any subnet works, also on testnet
+(`--network test`), and `-v` shows the five miners with the largest differences. For 78 subnets, every one
 that meets a rule anyone can apply again (`examples/mainnet/check_list.py`), **77 match and one misses narrowly** (subnet 51, cause not found);
 4,171 paid uids (in 31 subnets one of them is the owner's own).
 All of them, the miss included: [examples/mainnet/RESULTS.md](https://github.com/swiftbotlabs/incentive-ci/blob/main/examples/mainnet/RESULTS.md).
@@ -121,11 +126,11 @@ under `src/`), reads the reward function, the validator's `update_scores` (an ov
   and two known weaknesses of the template's rules as strict xfails (relaying pays; identical honest miners get very different
   shares from sampling luck). If your subnet fixed one, the run reports XPASS(strict) and fails: delete that mark and keep the test.
 - `.github/workflows/incentive-ci.yml`: on every pull request (also from a fork) and on push to `main` or `master`,
-  `actions/checkout@v5` and `uses: swiftbotlabs/incentive-ci@v0.4.2` with
+  `actions/checkout@v5` and `uses: swiftbotlabs/incentive-ci@v0.4.3` with
   `path: tests/incentives`.
 
 **On GitLab:** `incentive-ci init --ci gitlab` writes the same `tests/incentives/` files and, instead of the workflow, a GitLab CI job
-`.gitlab/incentive-ci.yml` (merge requests and the default branch, `python:3.12-slim`, installs this repository's `v0.4.2` source archive, runs
+`.gitlab/incentive-ci.yml` (merge requests and the default branch, `python:3.12-slim`, installs this repository's `v0.4.3` source archive, runs
 `incentive-ci run tests/incentives --json incentive-ci.json` and keeps the JSON as an artifact; no variables or tokens used). It adds
 `.gitlab-ci.yml` with one `include:` of that job only if you have none; an existing `.gitlab-ci.yml` is never edited, and init prints
 the two lines to add to it.
@@ -175,6 +180,41 @@ to `mysubnet/` and its imports rewritten, and changing that copy's own `reward.p
 `tests/test_init.py` covers detection (template, renamed, `src/`, override, partial layout, two candidates), refuse-overwrite,
 `--force`, symlinks, no layout, the GitLab variant (same adapter and suite, job file protected, an existing `.gitlab-ci.yml` left
 untouched), and runs the generated suite end to end on a miniature subnet.
+
+### Any other layout: name your scoring function
+
+```
+incentive-ci init --scorer mysubnet.validator.scoring:compute_weights      # or module:Class.method
+# fill in the functions marked TODO in tests/incentives/adapter.py
+incentive-ci run tests/incentives                                          # whom does the scoring pay?
+incentive-ci mutants tests/incentives                                      # which of your rules does no test guard?
+```
+
+This writes the same files around a function that turns miner records into weights. init reads the function's arguments with `ast` and
+runs nothing. In `tests/incentives/adapter.py` you then fill in what init cannot know: `honest()`, one honest miner's record in one
+round, and `garbage()`, a useless one. If the function takes more than the miners' records, or lives on a class, you also finish the
+call. Until then the suite stops and names what is missing.
+
+The starter suite asks seven questions: does honest work pay; does garbage; does a miner that stopped; is a new miner paid above the
+field; does copying another miner's record pay (1, 3 and 9 hotkeys); do nine copies take pay from the miner they copy; does the order of
+the hotkeys matter. A failure on the first run is a finding. Fix the rule, or list it in `KNOWN` with the reason, and the check goes red
+on the day it changes. The limits are ours to start from, and cheats that are specific to your subnet need their own tests.
+
+`tests/test_init_scorer.py` runs this end to end on a small made-up subnet with one planted hole, copies being paid. The suite finds it,
+stays green once it is listed as known, and goes red again when the hole is closed. No live subnet has been run through this path yet.
+
+**Which of your rules does no test guard?** List careless commits in `tests/incentives/mutations.py`, each as the file, the code as it is,
+and the code after the commit:
+
+```python
+MUTATIONS = {
+    "no_cap": ("mysubnet/validator/scoring.py", "min(score, CAP)", "score"),
+}
+```
+
+`incentive-ci mutants tests/incentives` runs the suite once per entry with that change made in memory (your files stay as they are) and
+says which tests caught it. "SURVIVED" means such a commit would pass your checks. Code that is no longer in the file, or a file the
+scoring never imports, is an error, not a survivor.
 
 ## What these numbers are
 > **A port, checked against SN13's own code.** The SN13 results below come from our port of SN13 Data Universe's scoring
@@ -227,6 +267,7 @@ hackathon. It is not in this repository and is not part of what we ask judges to
 | 24-25 Dec | v0.4.0: the chain's plain median as the default; tests and mutations for eight weakened rules; pull requests from forks checked by the generated CI files; failures named on the run page; replay of Synth's own scoring changes | `examples/synth/real/replay.py`, `docs/` |
 
 | 25 Dec | Mainnet: `incentive-ci epoch` and 78 epochs, 77 match; real miners' scores rebuilt from a validator's public log; `incentive-ci impact`; the padding check on SN13's own validation code at three releases | `examples/mainnet/`, `examples/sn13/live/`, `examples/sn13/real/padding.py` |
+| 25 Dec | v0.4.3 after feedback from an outside team: status lines, explained output and `-v`, testnet, `init --scorer` for any layout, mutations for your own scoring file | `incentive_ci/scorer.py`, `incentive_ci/init_scorer.py`, `tests/test_init_scorer.py` |
 
 Not built yet: pull requests to other teams' subnets. See "Status".
 
@@ -234,8 +275,9 @@ Not built yet: pull requests to other teams' subnets. See "Status".
 - **A pytest plugin** (`incentive` fixture, a results table after the run, `--ic-json` for the raw rows). Tests are plain pytest:
   build a population of strategies, `incentive.simulate(adapter, population, groups)`, assert on what each strategy earned.
 - **A CLI**: `incentive-ci run <dir> [--economics FILE] [--json FILE] [--mutate NAME]` (exit code is pytest's),
-  `incentive-ci mutants <dir>` (the mutation report, below) and `incentive-ci init [PATH] [--force] [--ci github|gitlab]` (adoption, above).
-- **A GitHub Action** (`action.yml`): `uses: swiftbotlabs/incentive-ci@v0.4.2` with `path: <your tests>` (and `install:` for what your
+  `incentive-ci mutants <dir>` (the mutation report, below), `incentive-ci epoch` and `impact` (above), and
+  `incentive-ci init [PATH] [--force] [--scorer MODULE:FUNCTION] [--ci github|gitlab]` (adoption, above).
+- **A GitHub Action** (`action.yml`): `uses: swiftbotlabs/incentive-ci@v0.4.3` with `path: <your tests>` (and `install:` for what your
   scoring code imports, e.g. `numpy`). Each failed test is named on the run page and the earnings table is in the job summary. This
   repo's own workflow
   (`.github/workflows/ci.yml`, on push only) runs our own test suite, the mutation report (every catalogued SN13 rule mutation must
@@ -490,7 +532,7 @@ team has adopted the kit yet.
   nothing about rules the suite does not exercise.
 
 ## Status
-Working prototype, `v0.4.2`. Everything listed in "Built during the hackathon" above is done and in CI. Next, before the final
+Working prototype, `v0.4.3`. Everything listed in "Built during the hackathon" above is done and in CI. Next, before the final
 submission (19 January 2027): get a first
 outside team running the check on its own repository (we open a pull request only where a team asks for it). It will be added to the table above only once it is done.
 

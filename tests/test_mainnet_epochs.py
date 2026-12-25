@@ -1,5 +1,6 @@
 """The published mainnet table, recomputed offline from the stored inputs (examples/mainnet/). A miss has to stay a miss."""
-import gzip, json, os, unittest
+import contextlib, gzip, io, json, os, unittest
+from unittest import mock
 
 from incentive_ci import epoch as E
 
@@ -31,6 +32,25 @@ class MainnetEpochs(unittest.TestCase):
         d = inputs(13); v = max((i for i in d["weights"] if int(i) != d["owner_uid"]), key=lambda i: d["stake"][int(i)]); u = max(dict(map(tuple, d["weights"][v])), key=lambda j: j != d["owner_uid"])
         d["registered_at"][u] = d["last_update"][int(v)] - 10; d["waiting_since"] = {**d.get("waiting_since", {}), v: d["last_update"][int(v)] - 5}; share = lambda x: E.compare(x)["shares"].get(u, 0)
         self.assertGreater(share(d), 0); d["waiting_since"][v] = d["registered_at"][u]; self.assertEqual(share(d), 0)      # the largest validator's vote is gone, so is the median
+
+    def screen(self, d, *args, **kw):
+        out, err = io.StringIO(), io.StringIO()
+        def read(node, n, block): node.say("reading"); return d
+        with mock.patch.object(E, "read", read), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err): rc = E.main(13, *args, **kw)
+        return rc, out.getvalue(), err.getvalue()
+
+    def test_what_a_first_time_user_sees(self):
+        rc, out, err = self.screen(inputs(13)); self.assertEqual(rc, 0); self.assertIn("reading", err); self.assertNotIn("reading", out)      # status lines never mix with the result
+        for text in ("match: largest difference", "3 steps of 1/65535", "node: " + E.ARCHIVE): self.assertIn(text, out)
+        self.assertNotIn("steps off", out); rc, out, _ = self.screen(inputs(13), url="http://mine", verbose=True); self.assertIn("node: http://mine", out)
+        rows = [l.split() for l in out.split("steps off\n")[1].splitlines()]; c = E.compare(inputs(13))
+        self.assertEqual((len(rows), int(rows[0][0])), (5, c["uid"])); self.assertAlmostEqual(abs(float(rows[0][3])) / 65535, c["max_diff"], delta=1e-7)
+        self.assertEqual(self.screen(inputs(51))[0], 1)
+
+    def test_network_option(self):
+        from incentive_ci.cli import main
+        for args, url in (([], E.ARCHIVE), (["--network", "test"], "https://test.finney.opentensor.ai"), (["--network", "test", "--url", "http://x"], "http://x")):
+            with mock.patch.object(E, "main", return_value=0) as m: main(["epoch", "--netuid", "13", *args]); self.assertEqual(m.call_args[0][2], url)
 
 
 if __name__ == "__main__":
