@@ -76,6 +76,8 @@ That is one moment on 25 December. Over a week, not every epoch matches: on SN13
 match, and the other seven are off by at most 0.03% of the total ([OVER_TIME.md](https://github.com/swiftbotlabs/incentive-ci/blob/main/examples/mainnet/OVER_TIME.md), cause not found). Earlier it does not hold:
 the six epochs we looked at from 3 to 12 December all miss by 0.2%, the two from 14 and 15 December match.
 
+If your PyPI mirror does not have the newest version yet: `pip install --no-cache-dir --index-url https://pypi.org/simple incentive-ci==0.4.4`.
+
 **A side question, settled with the same reader:** does burning miner pay cost a subnet its share of the emission? The documentation says yes in one place and no in another. On
 chain, yes until 15 December 2026, and no since runtime 506. We rebuilt the rule of each version from its source, and it gives every subnet its exact share at all twelve
 blocks we checked ([table, data and script](https://github.com/swiftbotlabs/incentive-ci/blob/main/examples/mainnet/emission/README.md)).
