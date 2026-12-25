@@ -64,8 +64,8 @@ that meets a rule anyone can apply again (`examples/mainnet/check_list.py`), **7
 4,171 paid uids (in 31 subnets one of them is the owner's own).
 All of them, the miss included: [examples/mainnet/RESULTS.md](examples/mainnet/RESULTS.md).
 That is one moment on 25 December. Over a week, not every epoch matches: on SN13, one epoch every three hours from 17 to 25 December, **54 of 61**
-match, and the other seven are off by at most 0.03% of the total ([OVER_TIME.md](examples/mainnet/OVER_TIME.md), cause not found). The few epochs we looked
-at from the first half of December all miss, most by 0.2 to 0.3%.
+match, and the other seven are off by at most 0.03% of the total ([OVER_TIME.md](examples/mainnet/OVER_TIME.md), cause not found). Earlier it does not hold:
+the six epochs we looked at from 3 to 12 December all miss by 0.2%, the two from 14 and 15 December match.
 
 **2. Real scores.** SN13's validators publish their logs. `examples/sn13/live/read_log.py` turns one into numbers per miner, and nothing else:
 the logs also hold other people's posts. For one validator on 24 and 25 December, 32 weight settings with
