@@ -5,7 +5,7 @@ R = [json.load(open(os.path.join(H, "results", f"{n}.json"))) for n in L["netuid
 real = [r for r in R if r.get("distinct_rows", 0) >= 2]; rm = [r for r in real if r["verdict"] == "match"]; old = [r for r in R if r.get("max_diff_old_default", 0) > 3 / U]
 print(f"""# {len(m)} of {len(R)} mainnet epochs match
 
-Epochs at or just before block {L['block']} (25 December 2026). {L['rule'][0].upper() + L['rule'][1:]}. The chain has {L['subnets_on_chain']} subnets with the root
+Epochs at or just before block {L['block']} (25 December 2026). {L['rule'][0].upper() + L['rule'][1:]}. The chain has {L['subnets_on_chain']} subnets without the root
 subnet; {L['under_two_paid']} pay fewer than two miners, {L['under_two_permits']} more have fewer than two validators with a permit, and were not run. A match: for every miner, our share and the paid share differ by at
 most 3/65535 (4.6e-5 of the total). The chain cuts shares to steps of 1/65535, so about one step is expected even when both agree exactly.
 

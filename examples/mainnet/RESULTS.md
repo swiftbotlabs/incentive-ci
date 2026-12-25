@@ -1,6 +1,6 @@
 # 77 of 78 mainnet epochs match
 
-Epochs at or just before block 9798868 (25 December 2026). Every subnet with at least 2 paid miners and at least 2 validator permits at this block; its newest epoch at or before this block. The chain has 143 subnets with the root
+Epochs at or just before block 9798868 (25 December 2026). Every subnet with at least 2 paid miners and at least 2 validator permits at this block; its newest epoch at or before this block. The chain has 143 subnets without the root
 subnet; 55 pay fewer than two miners, 10 more have fewer than two validators with a permit, and were not run. A match: for every miner, our share and the paid share differ by at
 most 3/65535 (4.6e-5 of the total). The chain cuts shares to steps of 1/65535, so about one step is expected even when both agree exactly.
 
