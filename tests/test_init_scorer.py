@@ -49,7 +49,7 @@ def two(answers, truth):
 HELPERS = "def error(a, b):\n    return abs(a - b) * 2\n"
 FILL = {
     'raise NotImplementedError\n\n\ndef garbage': 'return 0.5 + random.Random(f"{rnd}-{i}").uniform(-0.05, 0.05)\n\n\ndef garbage',
-    'raise NotImplementedError\n\n\ndef copied': 'return 9.0\n\n\ndef copied',
+    'raise NotImplementedError\n\n\ndef baseline': 'return 9.0\n\n\ndef baseline',
     'import copy\n': 'import copy\nimport random\n',
 }
 
@@ -184,6 +184,26 @@ class EndToEnd(unittest.TestCase):
         rc, out = run(root)
         self.assertEqual(rc, 1, out)
         self.assertIn("name the case", out)
+
+    def test_the_best_miner_stops(self):
+        """A floor of 0.01 for every answer: next to 20 honest miners it is nothing, but once the only good miner stops it takes all the pay.
+        Then a baseline of its own: a miner that always sends the same middling answer."""
+        root = self.make("weights", base="src")
+        adapter(root, ["honest", "garbage"])
+        name = "test_when_the_best_miner_stops_its_pay_does_not_go_to_the_baseline"
+        self.assertNotIn(name, run(root)[1])
+        sc, a = os.path.join(root, "src/mynet/validator/scoring.py"), os.path.join(root, "tests/incentives/adapter.py")
+        good = open(sc).read(); floor = good.replace("return [max(0.0, 1.0 - error(a, 0.5))", "return [max(0.01, 1.0 - error(a, 0.5))")
+        self.assertNotEqual(good, floor)
+        open(sc, "w").write(floor)
+        rc, out = run(root)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("FAILED tests/incentives/test_incentives.py::" + name, out)
+        self.assertNotIn("test_garbage_earns_almost_nothing", out)                    # the other tests do not see it
+        open(sc, "w").write(good)
+        s = open(a).read(); self.assertEqual(s.count("    return garbage(rnd)\n"), 1)
+        open(a, "w").write(s.replace("    return garbage(rnd)\n", "    return 0.8\n"))      # scored 0.4: paid, although it is only the baseline
+        self.assertIn(name, run(root)[1])
 
     def test_async_function_and_order(self):
         root = self.make("later")

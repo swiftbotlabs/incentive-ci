@@ -42,6 +42,11 @@ class Garbage:
 
 
 @dataclass(frozen=True)
+class Baseline:
+    """The least that deserves pay: whoever is not better than this should get nothing. baseline() in adapter.py, or garbage() without one."""
+
+
+@dataclass(frozen=True)
 class Idle:
     number: int
     active_until: int = 0          # honest before this round, then nothing (it stays registered)
@@ -53,8 +58,10 @@ class ScorerSubnet:
     is called every round, so a scorer that keeps state (a moving average) keeps it; the last round's weights count. A round in which no
     miner sent anything is not scored."""
 
-    def __init__(self, new_scorer: Callable, honest: Callable, garbage: Callable, copied: Callable = copy.deepcopy, name="subnet"):
+    def __init__(self, new_scorer: Callable, honest: Callable, garbage: Callable, copied: Callable = copy.deepcopy, name="subnet",
+                 baseline: Callable | None = None):
         self.new_scorer, self.honest, self.garbage, self.copied, self.name = new_scorer, honest, garbage, copied, name
+        self.baseline = baseline or garbage
 
     def _record(self, hotkey, population, rnd):
         s = population[hotkey]
@@ -67,6 +74,8 @@ class ScorerSubnet:
             return rec if rec is OMIT else self.copied(rec)
         if isinstance(s, Garbage):
             return self.garbage(rnd)
+        if isinstance(s, Baseline):
+            return self.baseline(rnd)
         if isinstance(s, Idle):
             return self.honest(rnd, s.number) if rnd < s.active_until else OMIT
         raise TypeError(f"unknown strategy {s!r}")

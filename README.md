@@ -68,7 +68,7 @@ one 200 MB bucket vs no data       oversize             1   0.00490     0.00490 
 21 passed, 2 xfailed
 ```
 
-Suites (run 25 Dec 2026 at v0.4.6): tool tests `pytest tests` -> 108 passed, 2 skipped (the skipped tests are the
+Suites (run 26 Dec 2026 at v0.4.7): tool tests `pytest tests` -> 109 passed, 2 skipped (the skipped tests are the
 yuma-simulation bridge, which pass with yuma-simulation installed); SN13 -> 21 passed, 2 xfailed (also on SN13's own code,
 `examples/sn13/real/`); Synth -> 6 passed, 2 xfailed; subnet template (run `examples/subnet_template/fetch.sh` first) -> 2 passed,
 3 xfailed (in CI).
@@ -87,7 +87,7 @@ That is one moment on 25 December. Over a week, not every epoch matches: on SN13
 match, and the other seven are off by at most 0.03% of the total ([OVER_TIME.md](https://github.com/swiftbotlabs/incentive-ci/blob/main/examples/mainnet/OVER_TIME.md), cause not found). Earlier it does not hold:
 the six epochs we looked at from 3 to 12 December all miss by 0.2%, the two from 14 and 15 December match.
 
-If your PyPI mirror does not have the newest version yet: `pip install --no-cache-dir --index-url https://pypi.org/simple incentive-ci==0.4.6`.
+If your PyPI mirror does not have the newest version yet: `pip install --no-cache-dir --index-url https://pypi.org/simple incentive-ci==0.4.7`.
 
 **A side question, settled with the same reader:** does burning miner pay cost a subnet its share of the emission? The documentation says yes in one place and no in another. On
 chain, yes until 15 December 2026, and no since runtime 506. We rebuilt the rule of each version from its source, and it gives every subnet its exact share at all twelve
@@ -146,11 +146,11 @@ under `src/`), reads the reward function, the validator's `update_scores` (an ov
   and two known weaknesses of the template's rules as strict xfails (relaying pays; identical honest miners get very different
   shares from sampling luck). If your subnet fixed one, the run reports XPASS(strict) and fails: delete that mark and keep the test.
 - `.github/workflows/incentive-ci.yml`: on every pull request (also from a fork) and on push to `main` or `master`,
-  `actions/checkout@v5` and `uses: swiftbotlabs/incentive-ci@v0.4.6` with
+  `actions/checkout@v5` and `uses: swiftbotlabs/incentive-ci@v0.4.7` with
   `path: tests/incentives`.
 
 **On GitLab:** `incentive-ci init --ci gitlab` writes the same `tests/incentives/` files and, instead of the workflow, a GitLab CI job
-`.gitlab/incentive-ci.yml` (merge requests and the default branch, `python:3.12-slim`, installs this repository's `v0.4.6` source archive, runs
+`.gitlab/incentive-ci.yml` (merge requests and the default branch, `python:3.12-slim`, installs this repository's `v0.4.7` source archive, runs
 `incentive-ci run tests/incentives --json incentive-ci.json` and keeps the JSON as an artifact; no variables or tokens used). It adds
 `.gitlab-ci.yml` with one `include:` of that job only if you have none; an existing `.gitlab-ci.yml` is never edited, and init prints
 the two lines to add to it.
@@ -212,12 +212,13 @@ incentive-ci mutants tests/incentives                                      # whi
 
 This writes the same files around a function that turns miner records into weights. init reads the function's arguments with `ast` and
 runs nothing. In `tests/incentives/adapter.py` you then fill in what init cannot know: `honest()`, one honest miner's record in one
-round, and `garbage()`, a useless one. If the function takes more than the miners' records, or lives on a class, you also finish the
+round, and `garbage()`, a useless one. `baseline()`, the least that deserves pay, is optional. If the function takes more than the miners' records, or lives on a class, you also finish the
 call. Until then the suite stops and names what is missing.
 
-The starter suite asks seven questions: does honest work pay; does garbage; does a miner that stopped; is a new miner paid above the
-field; does copying another miner's record pay (1, 3 and 9 hotkeys); do nine copies take pay from the miner they copy; does the order of
-the hotkeys matter. A failure on the first run is a finding. Fix the rule, or list it in `KNOWN` with the reason, and the check goes red
+The starter suite asks eight questions: does honest work pay; does garbage; does a miner that stopped; when the only good miner stops,
+does its pay go to miners that are no better than your baseline (shares always add up to 1, so a score just above zero is enough to take
+everything); is a new miner paid above the field; does copying another miner's record pay (1, 3 and 9 hotkeys); do nine copies take pay
+from the miner they copy; does the order of the hotkeys matter. A failure on the first run is a finding. Fix the rule, or list it in `KNOWN` with the reason, and the check goes red
 on the day it changes. Where only one case fails, list only that one, for example `test_copying_does_not_pay[1]`. The limits are ours to start from, and cheats that are specific to your subnet need their own tests.
 
 `tests/test_init_scorer.py` runs this end to end on a small made-up subnet with one planted hole, copies being paid. The suite finds it,
@@ -291,6 +292,7 @@ hackathon. It is not in this repository and is not part of what we ask judges to
 | 25 Dec | v0.4.4 after a test on Windows: one connection for all requests (15 to 6 seconds here), the verdict in `--json`, `--version`, a Windows job in CI | `incentive_ci/epoch.py`, `.github/workflows/ci.yml` |
 | 25 Dec | v0.4.5: `run --json` carries a schema version, so other tools can read it safely (Subnet Red Team Kit already ships an importer for it), and `epoch` counts its requests on slow connections | `incentive_ci/pytest_plugin.py`, `incentive_ci/epoch.py`, `tests/test_init_scorer.py` |
 | 26 Dec | v0.4.6 after a note from the maker of Loophole: a known weakness can be listed for one case of a test, and the examples mark each case on its own | `incentive_ci/init_scorer.py`, `tests/test_init_scorer.py` (`test_known_can_name_one_case`) |
+| 26 Dec | v0.4.7: an eighth ready-made question, when the only good miner stops, does its pay go to miners no better than the baseline | `incentive_ci/scorer.py` (`Baseline`), `tests/test_init_scorer.py` (`test_the_best_miner_stops`) |
 
 Not built yet: pull requests to other teams' subnets. See "Status".
 
@@ -300,7 +302,7 @@ Not built yet: pull requests to other teams' subnets. See "Status".
 - **A CLI**: `incentive-ci run <dir> [--economics FILE] [--json FILE] [--mutate NAME]` (exit code is pytest's),
   `incentive-ci mutants <dir>` (the mutation report, below), `incentive-ci epoch` and `impact` (above), and
   `incentive-ci init [PATH] [--force] [--scorer MODULE:FUNCTION] [--ci github|gitlab]` (adoption, above).
-- **A GitHub Action** (`action.yml`): `uses: swiftbotlabs/incentive-ci@v0.4.6` with `path: <your tests>` (and `install:` for what your
+- **A GitHub Action** (`action.yml`): `uses: swiftbotlabs/incentive-ci@v0.4.7` with `path: <your tests>` (and `install:` for what your
   scoring code imports, e.g. `numpy`). Each failed test is named on the run page and the earnings table is in the job summary. This
   repo's own workflow
   (`.github/workflows/ci.yml`, on push only) runs our own test suite, the mutation report (every catalogued SN13 rule mutation must
@@ -555,7 +557,7 @@ team has adopted the kit yet.
   nothing about rules the suite does not exercise.
 
 ## Status
-Working prototype, `v0.4.6`. Everything listed in "Built during the hackathon" above is done and in CI. Next, before the final
+Working prototype, `v0.4.7`. Everything listed in "Built during the hackathon" above is done and in CI. Next, before the final
 submission (19 January 2027): get a first
 outside team running the check in its own repository's CI (we open a pull request only where a team asks for it). It will be added to the table above only once it is done.
 

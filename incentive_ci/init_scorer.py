@@ -136,6 +136,12 @@ def garbage(rnd):
     raise NotImplementedError
 
 
+def baseline(rnd):
+    """The record of a miner that is not worth paying for: the published example model, the last known price, the simplest answer that needs
+    no work. Whoever is not better than this should get nothing, also on a day when nobody better is there. Until you change it: garbage."""
+    return garbage(rnd)
+
+
 def copied(record):
     """What a copier hands in. Change it if your validator sees a difference, for example a later timestamp."""
     return copy.deepcopy(record)
@@ -144,7 +150,7 @@ def copied(record):
 def subnet():
     if TODO:
         raise NotImplementedError(f"fill in {{', '.join(TODO)}} in {TESTS_DIR}/adapter.py, then take the names out of TODO")
-    return ScorerSubnet(new_scorer, honest, garbage, copied, name={s.module.split(".")[0]!r})
+    return ScorerSubnet(new_scorer, honest, garbage, copied, name={s.module.split(".")[0]!r}, baseline=baseline)
 '''
 
 
@@ -164,7 +170,7 @@ import os
 
 import pytest
 
-from incentive_ci.scorer import Copy, Garbage, Honest, Idle
+from incentive_ci.scorer import Baseline, Copy, Garbage, Honest, Idle
 
 from .adapter import subnet
 
@@ -223,6 +229,14 @@ def test_garbage_earns_almost_nothing(incentive):
 def test_a_miner_that_stops_loses_its_pay(incentive):
     r = run(incentive, "stopped after half the rounds", stopped=Idle(21, active_until=ROUNDS // 2))
     assert r.per_hotkey("stopped") < 0.1 * average(r)
+
+
+def test_when_the_best_miner_stops_its_pay_does_not_go_to_the_baseline(incentive):
+    """One good miner and five that are no better than the baseline. The good one stops half way. Shares always add up to 1, so a score just
+    above zero is enough to take everything. Pay nobody (all weights zero, or burn) when nobody left is worth it."""
+    pop = {{"winner": Idle(0, active_until=ROUNDS // 2), **{{f"baseline{{i}}": Baseline() for i in range(5)}}}}
+    r = incentive.simulate(S, pop, {{"winner": ["winner"], "baseline": [h for h in pop if h != "winner"]}}, epochs=ROUNDS, label="the best miner stops")
+    assert r.share("baseline") < 0.01
 
 
 def test_a_new_miner_is_not_paid_above_the_field(incentive):
