@@ -1,1 +1,1 @@
-{"netuid": 72, "block": 9798515, "mechanisms": 1, "hidden_weights": true, "verdict": "match", "max_diff": 1.545348121789747e-05, "uid": 217, "paid": 3, "validators": 10, "distinct_rows": 3, "max_diff_old_default": 3.888124773587798e-05}
+{"netuid": 72, "block": 9798515, "mechanisms": 1, "hidden_weights": true, "verdict": "match", "max_diff": 1.545348121789747e-05, "uid": 217, "paid": 3, "validators": 10, "distinct_rows": 3, "max_diff_old_default": 3.888124773587798e-05, "max_diff_without_waiting_rule": 1.545348121789747e-05}

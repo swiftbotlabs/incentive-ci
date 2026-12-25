@@ -27,6 +27,11 @@ class MainnetEpochs(unittest.TestCase):
         self.assertEqual(len(E.rows_and_stakes({**d, "last_update": [0 if i == u else x for i, x in enumerate(d["last_update"])]})[0]), n - 1)
         self.assertEqual(len(E.rows_and_stakes({**d, "stake": [1.0 if i == u else x for i, x in enumerate(d["stake"])]})[0]), n - 1)
 
+    def test_no_vote_for_a_miner_newer_than_the_oldest_waiting_vote(self):
+        d = inputs(13); v = max((i for i in d["weights"] if int(i) != d["owner_uid"]), key=lambda i: d["stake"][int(i)]); u = max(dict(map(tuple, d["weights"][v])), key=lambda j: j != d["owner_uid"])
+        d["registered_at"][u] = d["last_update"][int(v)] - 10; d["waiting_since"] = {**d.get("waiting_since", {}), v: d["last_update"][int(v)] - 5}; share = lambda x: E.compare(x)["shares"].get(u, 0)
+        self.assertGreater(share(d), 0); d["waiting_since"][v] = d["registered_at"][u]; self.assertEqual(share(d), 0)      # the largest validator's vote is gone, so is the median
+
 
 if __name__ == "__main__":
     unittest.main()

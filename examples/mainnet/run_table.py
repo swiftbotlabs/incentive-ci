@@ -10,6 +10,6 @@ for n in L["netuids"][part::of]:
     if os.path.exists(f) and json.load(open(f))["verdict"] != "not read": continue
     try:
         d = E.read(node, n, L["block"]); c = E.compare(d); old = E.compare(d, yuma3_consensus=True); c.pop("shares")
-        r = dict(netuid=n, block=d["block"], mechanisms=d["mechanisms"], hidden_weights=d["hidden_weights"], **c, max_diff_old_default=old["max_diff"]); json.dump(d, gzip.open(os.path.join(H, "inputs", f"{n}.json.gz"), "wt"))
+        r = dict(netuid=n, block=d["block"], mechanisms=d["mechanisms"], hidden_weights=d["hidden_weights"], **c, max_diff_old_default=old["max_diff"], max_diff_without_waiting_rule=E.compare({**d, "waiting_since": {}})["max_diff"]); json.dump(d, gzip.open(os.path.join(H, "inputs", f"{n}.json.gz"), "wt"))
     except E.ReadError as x: r = dict(netuid=n, verdict="not read", error=str(x))
     json.dump(r, open(f, "w")); print(n, r["verdict"], r.get("max_diff"), r.get("error", ""), flush=True)

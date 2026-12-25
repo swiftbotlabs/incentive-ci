@@ -8,6 +8,7 @@ What is read where (epoch block E):
 - weights and last updates at E when the subnet hides its weights (commit-reveal, on by default): the chain opens due weights at the start of
   a block, before the epoch in it, and such a subnet takes no plain weights. At E-1 when it does not: a plain update in E comes after the epoch.
 - incentive at E.
+- hidden votes still waiting to be opened, at E: a vote does not count for a miner who registered at or after that validator's oldest waiting one.
 Stake is alpha on the subnet + TaoWeight x root stake, after child-key shares moved; a hotkey under StakeThreshold counts as zero.
 Subnets with more than one mechanism: the first one is compared. Incentive only: bonds and dividends are not modelled."""
 import hashlib, json, struct, sys, time, urllib.request
@@ -56,7 +57,7 @@ class ReadError(RuntimeError): pass
 
 
 class Node:
-    def __init__(self, url=ARCHIVE, pause=0.25): self.url, self.pause = url, pause
+    def __init__(self, url=ARCHIVE, pause=0.4): self.url, self.pause = url, pause
     def rpc(self, method, params):
         body = json.dumps({"id": 1, "jsonrpc": "2.0", "method": method, "params": params}).encode()
         for k in range(4):
@@ -107,6 +108,17 @@ def last_epoch(node, netuid, block=None):
     k = key("BlocksSinceLastStep", u16(netuid)); return b - num(node.query([k], node.hash(b))[k])
 
 
+def waiting_commits(node, netuid, at):
+    """hotkey -> block of its oldest hidden vote that is not opened yet (TimelockedWeightCommits: epoch -> list of hotkey, block, data, round)"""
+    pre = key("TimelockedWeightCommits", t64c(struct.pack("<H", netuid))); ks, out = node.rpc("state_getKeysPaged", [pre, 500, pre, at]) or [], {}
+    for v in (node.query(ks, at) if ks else {}).values():
+        b = raw(v); m, i = compact(b) if b else (0, 0)
+        for _ in range(m):
+            who, blk = b[i:i + 32].hex(), int.from_bytes(b[i + 32:i + 40], "little"); size, j = compact(b, i + 40); i = j + size + 8; out[who] = min(blk, out.get(who, blk))
+        if i != len(b): raise ReadError("the waiting votes have an unexpected layout")
+    return out
+
+
 def read(node, n, block=None):
     E = last_epoch(node, n, block); hin, hout = node.hash(E - 1), node.hash(E)
     names = ("SubnetworkN", "ValidatorPermit", "Tempo", "ActivityCutoffFactorMilli", "Kappa", "CommitRevealWeightsEnabled", "SubnetOwnerHotkey")
@@ -126,22 +138,25 @@ def read(node, n, block=None):
     tw = num(q.get(key("TaoWeight")), int(0.18 * 2 ** 64)) / 2 ** 64
     qo = node.query([key("Incentive", u16(n)), key("BlocksSinceLastStep", u16(n))], hout)
     if num(qo[key("BlocksSinceLastStep", u16(n))]): raise ReadError(f"block {E} is not an epoch of subnet {n}")
+    first = waiting_commits(node, n, hout) if hidden else {}
     tempo = num(g("Tempo"), 360); owner = raw(g("SubnetOwnerHotkey"))
     return {"network": "mainnet" if "test" not in node.url else "testnet", "netuid": n, "block": E, "hotkeys": [k.hex() for k in hk], "stake": [eff(k, n) + tw * eff(k, 0) for k in hk],
             "stake_threshold": num(q.get(key("StakeThreshold"))) / 1e9, "validator_permit": [bool(x) for x in vec(g("ValidatorPermit"), 1)],
             "last_update": vec(qw[key("LastUpdate", u16(n))], 8), "registered_at": [num(q2[key("BlockAtRegistration", u16(n), u16(u))]) for u in uids],
             "owner_uid": hk.index(owner) if owner in hk else None, "tempo": tempo, "activity_cutoff": num(g("ActivityCutoffFactorMilli"), 13889) * tempo // 1000,
-            "kappa": num(g("Kappa"), 32767), "hidden_weights": hidden, "mechanisms": num(q.get(mk), 1),
+            "kappa": num(g("Kappa"), 32767), "hidden_weights": hidden, "waiting_since": {str(u): first[k.hex()] for u, k in enumerate(hk) if k.hex() in first}, "mechanisms": num(q.get(mk), 1),
             "weights": {str(u): w for u in uids for w in [pairs(qw.get(key("Weights", u16(n), u16(u))))] if w}, "incentive_u16": vec(qo[key("Incentive", u16(n))], 2)}
 
 
 def rows_and_stakes(d):
     """the masks subtensor applies before consensus: idle, unpermitted or under-threshold validators carry no stake, the owner always has a
-    permit, self-weights drop (except the owner's), weights older than the target's registration drop"""
-    own = d["owner_uid"]; rows, st = [], []
+    permit, self-weights drop (except the owner's), weights older than the target's registration drop, and with hidden weights also those for a
+    miner who registered at or after the validator's oldest vote still waiting to be opened"""
+    own = d["owner_uid"]; wait = d.get("waiting_since", {}); rows, st = [], []
     for i in range(len(d["hotkeys"])):
         if not ((d["validator_permit"][i] or i == own) and d["last_update"][i] + d["activity_cutoff"] >= d["block"] and d["stake"][i] > 0 and d["stake"][i] >= d["stake_threshold"]): continue
-        r = {j: w for j, w in d["weights"].get(str(i), []) if w and j < len(d["hotkeys"]) and (j != i or i == own) and d["last_update"][i] > d["registered_at"][j]}
+        r = {j: w for j, w in d["weights"].get(str(i), []) if w and j < len(d["hotkeys"]) and (j != i or i == own) and d["last_update"][i] > d["registered_at"][j]
+             and d["registered_at"][j] < wait.get(str(i), float("inf"))}
         t = sum(r.values()); rows.append({j: w / t for j, w in r.items()} if t else {}); st.append(d["stake"][i])
     return rows, st
 

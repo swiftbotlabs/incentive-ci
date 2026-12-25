@@ -56,9 +56,9 @@ def table(d, v, R, title):
 def weights_table(s, base, head, title):
     """one validator's weights before and after, without the owner's part; miners by rank of their weight before, because no payout is claimed"""
     B, H = sum(base.values()), sum(head.values()); b, h = {u: v / B for u, v in base.items()}, {u: v / H for u, v in head.items()}; moved = sum(abs(h[u] - b[u]) for u in b) / 2
-    ch = {u: h[u] / b[u] - 1 for u in b if b[u]}; g, l = sum(v > .01 for v in ch.values()), sum(v < -.01 for v in ch.values()); rank = {u: i + 1 for i, u in enumerate(sorted(b, key=b.get, reverse=True))}
+    ch = {u: h[u] / b[u] - 1 for u in b if b[u]}; g, l = sum(v > .01 for v in ch.values()), sum(v < -.01 for v in ch.values()); top = max(h, key=h.get); rank = {u: i + 1 for i, u in enumerate(sorted(b, key=b.get, reverse=True))}
     out = [f"### {title}", "", f"The weights of one SN13 validator at {s['time'][:16]} UTC, {len(b)} miners, without the owner's part. These are weights, not pay: the epoch of that time is not reproduced here.", "",
-           f"**{moved * 100:.2f}% of this validator's miner weight moves.** {g} miners gain over 1%, {l} lose over 1%. The largest single share goes from {max(b.values()) * 100:.2f}% to {max(h.values()) * 100:.2f}%."]
+           f"**{moved * 100:.2f}% of this validator's miner weight moves.** {g} miners gain over 1%, {l} lose over 1%. The largest share afterwards is {h[top] * 100:.2f}%, of a miner that had {b.get(top, 0) * 100:.2f}% before; the largest before was {max(b.values()) * 100:.2f}%."]
     if g or l:
         o = sorted(ch, key=ch.get); q = [u for u in o[:3] if ch[u] < -.01] + [u for u in o[-3:] if ch[u] > .01]
         out += ["", "| miner (rank before) | share before | share after | change |", "|---|---|---|---|"] + [f"| {rank[u]} | {b[u] * 100:.3f}% | {h[u] * 100:.3f}% | {ch[u] * 100:+.0f}% |" for u in dict.fromkeys(q)]

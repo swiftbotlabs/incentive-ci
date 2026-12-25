@@ -14,7 +14,7 @@ pull request that changes the scoring rules is checked before it merges:
 network), refuses to run if a real `bittensor` package is loaded, and refuses any scoring module that resolves outside the repository.
 The validator clock is fixed so results do not depend on the hour.
 
-Locally, from a data-universe checkout with these files: `pip install "incentive-ci @ git+https://github.com/swiftbotlabs/incentive-ci@v0.4.0" torch pydantic` and `incentive-ci run incentive_tests`.
+Locally, from a data-universe checkout with these files: `pip install "incentive-ci @ git+https://github.com/swiftbotlabs/incentive-ci@v0.4.1" torch pydantic` and `incentive-ci run incentive_tests`.
 Expected on data-universe `588031c`: 21 passed, 2 xfailed (the same as on the port; see `examples/sn13/real/`).
 
 What turns it red: any scoring change that lets a strategy the tests forbid earn more, for example counting P2P validation for a miner

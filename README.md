@@ -50,7 +50,7 @@ one 200 MB bucket vs no data       oversize             1   0.00490     0.00490 
 21 passed, 2 xfailed
 ```
 
-Suites (run 25 Dec 2026 at v0.4.0): tool tests `pytest tests` -> 86 passed, 2 skipped (the skipped tests are the
+Suites (run 25 Dec 2026 at v0.4.1): tool tests `pytest tests` -> 87 passed, 2 skipped (the skipped tests are the
 yuma-simulation bridge, which pass with yuma-simulation installed); SN13 -> 21 passed, 2 xfailed (also on SN13's own code,
 `examples/sn13/real/`); Synth -> 6 passed, 2 xfailed; subnet template (run `examples/subnet_template/fetch.sh` first) -> 2 passed,
 3 xfailed (in CI).
@@ -63,8 +63,9 @@ Scripted miners show whether a cheat can pay. These three commands use what real
 that meets a rule anyone can apply again (`examples/mainnet/check_list.py`), **77 match and one misses narrowly** (subnet 51, cause not found);
 4,171 paid uids (in 31 subnets one of them is the owner's own).
 All of them, the miss included: [examples/mainnet/RESULTS.md](examples/mainnet/RESULTS.md).
-That is one moment on 25 December. It does not mean that every epoch matches: on SN13, single epochs of the week before miss by up to 0.1% of the
-total, among others that match, and all epochs we looked at from the first half of December miss, most by 0.2 to 0.3%. We are measuring how often.
+That is one moment on 25 December. Over a week, not every epoch matches: on SN13, one epoch every three hours from 17 to 25 December, **54 of 61**
+match, and the other seven are off by at most 0.03% of the total ([OVER_TIME.md](examples/mainnet/OVER_TIME.md), cause not found). The few epochs we looked
+at from the first half of December all miss, most by 0.2 to 0.3%.
 
 **2. Real scores.** SN13's validators publish their logs. `examples/sn13/live/read_log.py` turns one into numbers per miner, and nothing else:
 the logs also hold other people's posts. For one validator on 24 and 25 December, 32 weight settings with
@@ -119,11 +120,11 @@ under `src/`), reads the reward function, the validator's `update_scores` (an ov
   and two known weaknesses of the template's rules as strict xfails (relaying pays; identical honest miners get very different
   shares from sampling luck). If your subnet fixed one, the run reports XPASS(strict) and fails: delete that mark and keep the test.
 - `.github/workflows/incentive-ci.yml`: on every pull request (also from a fork) and on push to `main` or `master`,
-  `actions/checkout@v5` and `uses: swiftbotlabs/incentive-ci@v0.4.0` with
+  `actions/checkout@v5` and `uses: swiftbotlabs/incentive-ci@v0.4.1` with
   `path: tests/incentives`.
 
 **On GitLab:** `incentive-ci init --ci gitlab` writes the same `tests/incentives/` files and, instead of the workflow, a GitLab CI job
-`.gitlab/incentive-ci.yml` (merge requests and the default branch, `python:3.12-slim`, installs this repository's `v0.4.0` source archive, runs
+`.gitlab/incentive-ci.yml` (merge requests and the default branch, `python:3.12-slim`, installs this repository's `v0.4.1` source archive, runs
 `incentive-ci run tests/incentives --json incentive-ci.json` and keeps the JSON as an artifact; no variables or tokens used). It adds
 `.gitlab-ci.yml` with one `include:` of that job only if you have none; an existing `.gitlab-ci.yml` is never edited, and init prints
 the two lines to add to it.
@@ -233,7 +234,7 @@ Not built yet: pull requests to other teams' subnets. See "Status".
   build a population of strategies, `incentive.simulate(adapter, population, groups)`, assert on what each strategy earned.
 - **A CLI**: `incentive-ci run <dir> [--economics FILE] [--json FILE] [--mutate NAME]` (exit code is pytest's),
   `incentive-ci mutants <dir>` (the mutation report, below) and `incentive-ci init [PATH] [--force] [--ci github|gitlab]` (adoption, above).
-- **A GitHub Action** (`action.yml`): `uses: swiftbotlabs/incentive-ci@v0.4.0` with `path: <your tests>` (and `install:` for what your
+- **A GitHub Action** (`action.yml`): `uses: swiftbotlabs/incentive-ci@v0.4.1` with `path: <your tests>` (and `install:` for what your
   scoring code imports, e.g. `numpy`). Each failed test is named on the run page and the earnings table is in the job summary. This
   repo's own workflow
   (`.github/workflows/ci.yml`, on push only) runs our own test suite, the mutation report (every catalogued SN13 rule mutation must
@@ -460,7 +461,8 @@ way a maintainer might, with a reasonable commit message:
 | subnet | the change in the pull request | CI on the subnet's own code |
 |---|---|---|
 | SN13 | `rewards/miner_scorer.py` L242: "miners with no S3/OnDemand results yet keep their P2P score, so new miners can ramp up" (`else 0.0` -> `else p2p_component`) | **red**: 5 failed, 11 passed, 2 xfailed. Pure data copiers now earn at every N (9 copies: 0.00440 of emissions, paid back in 5.8 h; 64 copies: 0.00392), against 0 before |
-| SN13 | the fix commit on the same pull request (the line restored, with a comment saying why) | **green**: 16 passed, 2 xfailed |
+| SN13, [a second pull request](https://github.com/swiftbotlabs/data-universe/pull/2) | the cap on the data credit removed: "pay the full P2P score, so miners that index more data are not held back" | **red**: 2 failed, 19 passed, 2 xfailed ([run](https://github.com/swiftbotlabs/data-universe/actions/runs/51772598940)). Copied data adds more than the copier's own work, and failed uploads hardly cost anything. Its second job shows the effect on real miners: 0.00% on an ordinary day, 14.84% of one validator's miner weight on a bad night |
+| SN13 | the fix commit on the first pull request (the line restored, with a comment saying why) | **green**: 16 passed, 2 xfailed |
 | Synth | `synth/validator/reward.py` L464: the p95 that fills missed answers is taken over every answer, capped ones included | **red**: 1 failed, 5 passed, 2 xfailed (`test_a_miss_is_scored_like_the_field_not_like_garbage`: garbage answers in the field now set the score a miss is filled with) |
 
 The same three runs were made first on 18 Dec in our sandbox (Python 3.14, the scoring code's own dependency pins), with the same
@@ -487,7 +489,7 @@ team has adopted the kit yet.
   nothing about rules the suite does not exercise.
 
 ## Status
-Working prototype, `v0.4.0`. Everything listed in "Built during the hackathon" above is done and in CI. Next, before the final
+Working prototype, `v0.4.1`. Everything listed in "Built during the hackathon" above is done and in CI. Next, before the final
 submission (19 January 2027): get a first
 outside team running the check on its own repository (we open a pull request only where a team asks for it). It will be added to the table above only once it is done.
 
