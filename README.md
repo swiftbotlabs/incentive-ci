@@ -552,7 +552,7 @@ team has adopted the kit yet.
   (same outcomes, 25 of 25 shares identical, 7 of 7 mutations caught).
 - **Not checked yet:** SN13's live validators (defences outside the ported rules, such as S3 validation and OnDemand jobs, are inputs
   here, not modelled); bonds, dividends, liquid alpha and commit-reveal (the incentive step is checked against yuma-simulation's
-  Yuma 3 and against testnet epochs, not against mainnet).
+  Yuma 3 and testnet epochs; the consensus step also matches 77 of 78 mainnet epochs).
 - **Checked on testnet, 23-24 Dec 2026** ([examples/testnet](https://github.com/swiftbotlabs/incentive-ci/blob/main/examples/testnet/README.md)): validators on our own subnet set the weights
   SN13's scorer produced, one of them colluding. In two
   epochs the chain paid the 8 miners the split this tool computes (largest difference 1.5e-5): each copier 0.102, the honest miner they
