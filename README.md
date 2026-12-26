@@ -32,7 +32,13 @@ one flaw out of an earlier public file was paid 800 alpha instead of nothing. It
 ([issue](https://github.com/mryavascann/loophole/issues/1), [fix](https://github.com/mryavascann/loophole/commit/a309617e43fb088535deef2346483c6a8a14f100)).
 Reading our code in return, its maker found that our starter suite could list a weakness only for a whole test, not for one of its cases.
 v0.4.6 fixes that. [Subnet Red Team Kit](https://github.com/KOL2016/subnet-red-team-kit) said about our report on it: "every item was reproducible, and it found real
-model bugs" ([issue](https://github.com/KOL2016/subnet-red-team-kit/issues/1)). It now ships an adapter that imports our results.
+model bugs" ([issue](https://github.com/KOL2016/subnet-red-team-kit/issues/1)). It now ships an adapter that imports our results; after our retest in that issue it released [v0.4.0](https://github.com/KOL2016/subnet-red-team-kit/releases/tag/v0.4.0), which fixes the splitter→sybil scaling we flagged (0.5 * 2 / 8 = 0.125). Its maintainer KOL2016 wrote: "As you advised, inflater stays unmapped by default".
+
+We checked how Clearance (testnet subnet 756) decides who gets paid, because its maintainer asked us to. We ran its own crown code with scripted miners, on the real decisions it publishes.
+
+Two gaps we found are closed now. OoJae fixed both within about four hours of our report. A leader that stopped sealing used to keep all the pay for as long as nobody else mined. Now it loses the crown after three more weekly issues. And a miner who knew the outcomes of two trademark classes early used to win the crown in 21 of 24 tests. Now it wins in none.
+
+Honest miners that are about 8% or 12% better still won all 16 of their tests, some of them up to five weeks later than before.
 
 Two live subnets ship as examples, each with a port that cites its source lines and an adapter that runs the subnet's own code: SN13 Data
 Universe, and Synth (SN50) in one of its competitions, Crypto 24h. A subnet adds the suite with a test folder and one CI file.
