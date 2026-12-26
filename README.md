@@ -40,6 +40,8 @@ Two gaps we found are closed now. OoJae fixed both within about four hours of ou
 
 Honest miners that are about 8% or 12% better still won all 16 of their tests, some of them up to five weeks later than before.
 
+[Assay](https://github.com/AncungAulia/assay) (testnet subnet 743) asked us to check its scoring. We found one hole: a hunter could report every answer as wrong, repeat one known seller error to pad its claims, and still pass the precision gate. It worked in 12 of 12 simulated rounds, with a mean score of 6.5, where a plain spammer gets 0. Honest hunters still scored more. We reported it privately. Aulia fixed it the same day ([scoring v3](https://github.com/AncungAulia/assay/blob/368deb038b7590b295c001fceda336c30b9210fb/docs/SCORING_CHANGES.md#version-3-26-dec-2026)), rescored all 428 past runs with no change, and kept our attack as a test.
+
 Two live subnets ship as examples, each with a port that cites its source lines and an adapter that runs the subnet's own code: SN13 Data
 Universe, and Synth (SN50) in one of its competitions, Crypto 24h. A subnet adds the suite with a test folder and one CI file.
 Built for the 2026 Bittensor Global Hackathon (Developer Tools & Infrastructure), from 1 December 2026.
