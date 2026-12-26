@@ -5,7 +5,9 @@ Each test is a property an owner would want to hold on every commit. The positiv
 """
 import pytest
 
-from incentive_ci.adapters.sn13 import SN13, Burst, Copier, Honest, Inflater, Reformed, Split, Stale, field, service_units
+pytest.importorskip("incentive_ci", reason="optional: pip install incentive-ci==0.4.8")  # a plain `pytest` skips this folder
+
+from incentive_ci.adapters.sn13 import SN13, Burst, Copier, Honest, Inflater, Reformed, Split, Stale, field, service_units  # noqa: E402
 
 S = 50_000_000
 SN = SN13()

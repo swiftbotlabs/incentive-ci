@@ -4,10 +4,13 @@ Positive control: incentive-ci run examples/subnet_template --mutate template:re
 """
 import os
 
-import numpy as np
 import pytest
 
-from examples.subnet_template.adapter import SRC, Honest, Relay, Template
+pytest.importorskip("incentive_ci", reason="optional: pip install incentive-ci==0.4.8")  # a plain `pytest` skips this folder
+
+import numpy as np  # noqa: E402
+
+from examples.subnet_template.adapter import SRC, Honest, Relay, Template  # noqa: E402
 
 if not os.path.exists(f"{SRC}/template/validator/reward.py"):
     pytest.fail(f"subnet template source missing at {SRC}: run examples/subnet_template/fetch.sh", pytrace=False)

@@ -3,7 +3,7 @@
 Added by Incentive CI (https://github.com/swiftbotlabs/incentive-ci). The workflow .github/workflows/incentive-ci.yml runs them on every
 pull request: a change to the scoring code that lets a cheating strategy (data copying, sybil splits, index inflation, stale or
 oversize data) out-earn what these tests allow turns the check red. Locally:
-  pip install "incentive-ci @ git+https://github.com/swiftbotlabs/incentive-ci@v0.4.7" torch pydantic
+  pip install "incentive-ci @ git+https://github.com/swiftbotlabs/incentive-ci@v0.4.8" torch pydantic
   incentive-ci run incentive_tests
 Only `bittensor` is replaced (an offline stub: no wallet, chain or network) and the clock is fixed.
 """
@@ -11,8 +11,10 @@ import os
 
 import pytest
 
+pytest.importorskip("incentive_ci", reason="optional: pip install incentive-ci==0.4.8")  # a plain `pytest` skips this folder
+
 from incentive_ci.adapters.sn13_real import RealSN13, load_sn13
-from incentive_ci.adapters.sn13 import Burst, Copier, Honest, Inflater, Reformed, Split, Stale, field, service_units
+from incentive_ci.adapters.sn13 import Burst, Copier, Honest, Inflater, Reformed, Split, Stale, field, service_units  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # the repository root
 S = 50_000_000

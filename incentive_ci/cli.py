@@ -33,7 +33,10 @@ import sys
 def _pytest_args(path: str, economics: str | None, json_out: str | None) -> list:
     from importlib.metadata import entry_points
     installed = any(e.name == "incentive_ci" for e in entry_points(group="pytest11"))
-    args = [path, "-q", "-p", "no:cacheprovider", "-W", "ignore::pytest.PytestAssertRewriteWarning"]
+    # --ic-run turns on the "nothing ran is not a pass" guard (pytest_sessionfinish). It is injected ONLY here, so the
+    # guard is restricted to `incentive-ci run`; the plugin is inert in everyone else's pytest. xdist re-passes it to
+    # workers, which is harmless (the guard fires only on the controller).
+    args = [path, "-q", "--ic-run", "-p", "no:cacheprovider", "-W", "ignore::pytest.PytestAssertRewriteWarning"]
     args += [] if installed else ["-p", "incentive_ci.pytest_plugin"]
     econ = economics or (os.path.join(path, "economics.toml") if os.path.exists(os.path.join(path, "economics.toml")) else None)
     if econ:

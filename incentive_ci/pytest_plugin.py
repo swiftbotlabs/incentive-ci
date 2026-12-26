@@ -4,6 +4,7 @@ Options: --ic-economics PATH (a TOML snapshot: see examples/sn13/economics.toml)
 """
 from __future__ import annotations
 
+import argparse
 import json
 import os
 from typing import List
@@ -20,12 +21,28 @@ RUN_SCHEMA = "incentive-ci/run-v1"
 
 install_edit()                              # only with `--mutate own:NAME`: before any conftest.py is imported
 
+_RAN = {"n": 0}                             # tests whose body executed (passed/failed/xfailed/xpassed); a genuine skip has no call phase
+
 
 def pytest_configure(config):
     from .mutants import apply_from_env
     name = apply_from_env()                 # INCENTIVE_CI_MUTATION, set by `incentive-ci run --mutate NAME`
     if name:
         config._ic_mutation = name
+
+
+def pytest_sessionstart(session):
+    # Reset the ran-count at the start of every session so a second `pytest.main()` in the same process (a nested or
+    # sequential `incentive-ci run`) counts only its own tests. Under xdist this runs on the controller before any
+    # worker report arrives; each worker has its own process and its own (unread) counter.
+    _RAN["n"] = 0
+
+
+def pytest_runtest_logreport(report):
+    # A call-phase report means the test body ran. xfail/xpass still run their body (and are meaningful guards), so they count as "ran".
+    # A test skipped by importorskip (whole module) or pytest.skip() in setup never reaches the call phase, so it is NOT counted here.
+    if report.when == "call":
+        _RAN["n"] += 1
 
 
 @pytest.hookimpl(trylast=True)
@@ -36,12 +53,29 @@ def pytest_sessionfinish(session, exitstatus):
         why = scorer.problems[0] if scorer.problems else f"the scoring never imported {json.loads(os.environ[scorer.EDIT])['file']} through import_scorer"
         print(f"\nERROR mutation not applied: {why}")
         session.exitstatus = 3
+    # A green run in which no test body ran is not a pass: e.g. incentive-ci is not importable so every generated file's
+    # importorskip skipped the whole suite, or everything was skipped/deselected. (exit 5 = nothing collected is already non-zero.)
+    # This guard fires ONLY for our own `incentive-ci run` (which injects --ic-run): it must stay completely inert in anyone
+    # else's pytest session, where our plugin is loaded via the pytest11 entry point. It never fires on --collect-only (editors
+    # run that constantly), and under xdist it fires once on the controller (which receives every worker's reports, so _RAN is
+    # the true total), never inside a worker.
+    elif (exitstatus == 0 and _RAN["n"] == 0
+          and session.config.getoption("ic_run", False)
+          and not session.config.option.collectonly
+          and not os.environ.get("PYTEST_XDIST_WORKER")):
+        print("\nincentive-ci: no incentive tests ran (is incentive-ci installed? are there tests?) — not a pass")
+        session.exitstatus = 1
 
 
 def pytest_addoption(parser):
     g = parser.getgroup("incentive-ci")
     g.addoption("--ic-economics", default=None, help="TOML with miner_tao_per_day, registration_tao, horizon_days, source")
     g.addoption("--ic-json", default=None, help="write all recorded results as JSON here")
+    # Hidden flag that `incentive-ci run` injects into its pytest args (see cli._pytest_args). It turns on the "no test
+    # body ran -> not a pass" guard in pytest_sessionfinish and nothing else. It is a command-line option, so it is scoped
+    # to that one pytest.main() invocation (no process-global leak) and xdist re-passes it to workers; the guard itself is
+    # still restricted to the controller. In any other project's pytest run the flag is absent and defaults to False.
+    g.addoption("--ic-run", dest="ic_run", action="store_true", default=False, help=argparse.SUPPRESS)
 
 
 def load_economics(path: str | None) -> Economics | None:

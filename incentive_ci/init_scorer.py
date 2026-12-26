@@ -170,9 +170,11 @@ import os
 
 import pytest
 
-from incentive_ci.scorer import Baseline, Copy, Garbage, Honest, Idle
+pytest.importorskip("incentive_ci", reason="optional: pip install incentive-ci=={version}")  # a plain `pytest` skips this folder
 
-from .adapter import subnet
+from incentive_ci.scorer import Baseline, Copy, Garbage, Honest, Idle  # noqa: E402
+
+from .adapter import subnet  # noqa: E402
 
 KNOWN = {{
     # "test_copiers_do_not_dilute_the_miner_they_copy": "why this is accepted for now",

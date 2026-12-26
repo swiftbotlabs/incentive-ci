@@ -8,7 +8,9 @@ the idle and skipping tests fail.
 """
 import pytest
 
-from incentive_ci.adapters.synth import Copy, Forecaster, Garbage, Idle, LateJoiner, Selective, Synth, ZeroPrice, field
+pytest.importorskip("incentive_ci", reason="optional: pip install incentive-ci==0.4.8")  # a plain `pytest` skips this folder
+
+from incentive_ci.adapters.synth import Copy, Forecaster, Garbage, Idle, LateJoiner, Selective, Synth, ZeroPrice, field  # noqa: E402
 
 SN = Synth()
 PROMPTS = 10

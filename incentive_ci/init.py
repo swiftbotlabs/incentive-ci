@@ -23,7 +23,7 @@ import sys
 from dataclasses import dataclass, field
 from typing import List, Optional, Tuple
 
-ACTION = "swiftbotlabs/incentive-ci@v0.4.7"
+ACTION = "swiftbotlabs/incentive-ci@v0.4.8"
 TESTS_DIR = "tests/incentives"
 WORKFLOW = ".github/workflows/incentive-ci.yml"
 GITLAB_JOB = ".gitlab/incentive-ci.yml"
@@ -359,10 +359,13 @@ reports XPASS(strict) and fails; then delete that mark and keep the test as a gu
 """
 import os
 
-import numpy as np
 import pytest
 
-from .adapter import Honest, Relay, Subnet
+pytest.importorskip("incentive_ci", reason="optional: pip install incentive-ci=={version}")  # a plain `pytest` skips this folder
+
+import numpy as np  # noqa: E402
+
+from .adapter import Honest, Relay, Subnet  # noqa: E402
 
 try:
     T = Subnet(sample_size=10)

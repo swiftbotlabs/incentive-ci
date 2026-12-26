@@ -286,6 +286,50 @@ class EndToEnd(unittest.TestCase):
         return p.returncode, p.stdout + p.stderr
 
 
+_BLOCK_SITECUSTOMIZE = (
+    "import sys\n"
+    "class _Block:\n"
+    "    def find_spec(self, name, path=None, target=None):\n"
+    "        if name == 'incentive_ci' or name.startswith('incentive_ci.'):\n"
+    "            raise ModuleNotFoundError(f'No module named {name!r}')\n"
+    "        return None\n"
+    "sys.meta_path.insert(0, _Block())\n"
+)
+
+
+class SkipsWithoutPackage(unittest.TestCase):
+    """A --scorer suite written by init must SKIP (not error) under a plain `pytest` when incentive-ci is not installed."""
+
+    def setUp(self):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.root = subnet(os.path.realpath(t.name))
+        self.assertEqual(call(self.root, "--scorer", "mynet.validator.scoring:weights")[0], 0)
+        self.block = tempfile.mkdtemp()
+        self.addCleanup(lambda: __import__("shutil").rmtree(self.block, ignore_errors=True))
+        with open(os.path.join(self.block, "sitecustomize.py"), "w") as f:
+            f.write(_BLOCK_SITECUSTOMIZE)
+
+    def test_importorskip_is_before_the_incentive_ci_import(self):
+        gen = open(os.path.join(self.root, "tests/incentives/test_incentives.py")).read()
+        self.assertIn('pytest.importorskip("incentive_ci"', gen)
+        self.assertLess(gen.index('pytest.importorskip("incentive_ci"'), gen.index("from incentive_ci.scorer import"))
+
+    def test_plain_pytest_skips_instead_of_erroring(self):
+        with open(os.path.join(self.root, "test_maintainer_feature.py"), "w") as f:
+            f.write("def test_their_own_feature():\n    assert True\n")
+        env = {k: v for k, v in os.environ.items() if k not in ("INCENTIVE_CI_MUTATION", "PYTHONPATH")}
+        env["PYTHONPATH"] = self.block
+        env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
+        p = subprocess.run([sys.executable, "-m", "pytest", ".", "-p", "no:cacheprovider", "-q"],
+                           cwd=self.root, env=env, capture_output=True, text=True, timeout=300)
+        out = p.stdout + p.stderr
+        self.assertEqual(p.returncode, 0, out)
+        self.assertIn("1 passed", out)
+        self.assertIn("skipped", out)
+        self.assertNotIn("No module named 'incentive_ci'", out)
+
+
 class Weights(unittest.TestCase):
     def test_unclear_results_are_errors(self):
         for bad in (None, [1.0], [1.0, float("nan")], {"a": 1.0, "zz": 2.0}, {"a": float("inf")}):

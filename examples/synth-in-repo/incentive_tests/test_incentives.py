@@ -4,7 +4,7 @@ Added by Incentive CI (https://github.com/swiftbotlabs/incentive-ci). The workfl
 pull request: a change to the scoring that lets a cheap strategy (never answering, garbage answers, joining late, skipping hard days)
 out-score what these tests allow, or stops CRPS from ranking a calibrated forecaster first, turns the check red. Locally:
 
-  pip install "incentive-ci @ git+https://github.com/swiftbotlabs/incentive-ci@v0.4.7" numpy pandas properscoring pydantic
+  pip install "incentive-ci @ git+https://github.com/swiftbotlabs/incentive-ci@v0.4.8" numpy pandas properscoring pydantic
   incentive-ci run incentive_tests
 Only `bittensor` and four
 infrastructure modules (logging decorator, database models, data handler, price feed) are replaced.
@@ -13,8 +13,10 @@ import os
 
 import pytest
 
+pytest.importorskip("incentive_ci", reason="optional: pip install incentive-ci==0.4.8")  # a plain `pytest` skips this folder
+
 from incentive_ci.adapters.synth import Copy, Forecaster, Garbage, Idle, LateJoiner, Selective, ZeroPrice, field
-from incentive_ci.adapters.synth_real import SynthReal, load_synth
+from incentive_ci.adapters.synth_real import SynthReal, load_synth  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # the repository root
 SN = SynthReal(load_synth(ROOT))   # this repository's own scoring code, unmodified

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "incentive-ci"
-version = "0.4.7"
+version = "0.4.8"
 description = "Tests whom a Bittensor subnet's scoring code pays: fail CI on the commit that makes cheating pay, and see which real miners a change hits."
 readme = "README.md"
 license = "MIT"

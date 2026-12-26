@@ -178,7 +178,7 @@ class TestWrite(unittest.TestCase):
         with open(self.wf) as f:
             wf = f.read()
         self.assertIn("uses: actions/checkout@v5", wf)
-        self.assertIn("uses: swiftbotlabs/incentive-ci@v0.4.7", wf)
+        self.assertIn("uses: swiftbotlabs/incentive-ci@v0.4.8", wf)
         self.assertIn("path: tests/incentives", wf)
         self.assertIn("on:\n  pull_request:\n  push:\n    branches: [main, master]\n", wf)
 
@@ -359,6 +359,63 @@ class TestGeneratedSuiteRuns(unittest.TestCase):
         p = self.run_suite(tb="--tb=short")
         self.assertNotEqual(p.returncode, 0)
         self.assertIn("set UPDATE_SCORES", p.stdout + p.stderr)
+
+
+# meta-path finder that makes `incentive_ci` unimportable in a subprocess, to simulate a maintainer who has NOT installed the package.
+_BLOCK_SITECUSTOMIZE = (
+    "import sys\n"
+    "class _Block:\n"
+    "    def find_spec(self, name, path=None, target=None):\n"
+    "        if name == 'incentive_ci' or name.startswith('incentive_ci.'):\n"
+    "            raise ModuleNotFoundError(f'No module named {name!r}')\n"
+    "        return None\n"
+    "sys.meta_path.insert(0, _Block())\n"
+)
+
+
+class TestGeneratedSuiteSkipsWithoutPackage(unittest.TestCase):
+    """The defect: files written by init import incentive_ci at module load, so a maintainer's plain `pytest` (without the package
+    installed) ERRORS on our file and taints their whole run. The fix: pytest.importorskip('incentive_ci') at the top, so our folder
+    SKIPS and their own tests still run and pass."""
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.block = tempfile.mkdtemp()
+        with open(os.path.join(self.block, "sitecustomize.py"), "w") as f:
+            f.write(_BLOCK_SITECUSTOMIZE)
+
+    def tearDown(self):
+        shutil.rmtree(self.root, ignore_errors=True)
+        shutil.rmtree(self.block, ignore_errors=True)
+
+    def _plain_pytest(self):
+        """A maintainer's own passing test next to the generated suite; plain `pytest` over the repo, incentive_ci made unimportable."""
+        with open(os.path.join(self.root, "test_maintainer_feature.py"), "w") as f:
+            f.write("def test_their_own_feature():\n    assert 1 + 1 == 2\n")
+        env = {k: v for k, v in os.environ.items() if k not in ("INCENTIVE_CI_MUTATION", "PYTHONPATH")}
+        env["PYTHONPATH"] = self.block
+        env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"      # a maintainer without the package has no incentive_ci pytest plugin either
+        cmd = [sys.executable, "-m", "pytest", ".", "-p", "no:cacheprovider", "-q"]
+        return subprocess.run(cmd, cwd=self.root, env=env, capture_output=True, text=True, timeout=300)
+
+    def test_generated_file_carries_the_importorskip_guard(self):
+        make_subnet(self.root, pkg="mysubnet")
+        self.assertEqual(run_init(self.root)[0], 0)
+        gen = open(os.path.join(self.root, "tests/incentives/test_incentives.py")).read()
+        self.assertIn('pytest.importorskip("incentive_ci"', gen)
+        # the guard must come before any incentive_ci import, so a plain pytest skips before the import error
+        self.assertLess(gen.index('pytest.importorskip("incentive_ci"'), gen.index("from .adapter import"))
+
+    def test_plain_pytest_skips_instead_of_erroring(self):
+        make_subnet(self.root, pkg="mysubnet")
+        self.assertEqual(run_init(self.root)[0], 0)
+        p = self._plain_pytest()
+        out = p.stdout + p.stderr
+        self.assertEqual(p.returncode, 0, out)                       # the maintainer's run is green...
+        self.assertIn("1 passed", out)                               # ...their own test ran and passed...
+        self.assertIn("skipped", out)                                # ...and our folder skipped
+        self.assertNotIn("No module named 'incentive_ci'", out)      # NOT a collection error (the 0.4.7 defect)
+        self.assertNotIn("error", out.lower())
 
 
 if __name__ == "__main__":
