@@ -13,7 +13,8 @@ Unit tests check that scoring code runs. These tests check whom it pays: scripte
 splits, index inflaters, idle or late hotkeys, garbage answers) go through the subnet's own scoring rules offline, and a pull request
 that breaks one of the payment rules the suite holds turns red. It covers the cheats written for each subnet, not every possible one.
 
-**Checked on mainnet:** our consensus step matches 77 of 78 real epochs, and `incentive-ci impact` shows what a change would do to real
+**Checked on mainnet:** our consensus step matches 77 of 78 real epochs. 31 of those are easy, because all counted validators say the same or only one
+counts; where the validators really disagree, 46 of 47 match. `incentive-ci impact` shows what a change would do to real
 miners ([Real miners](https://github.com/swiftbotlabs/incentive-ci/#real-miners-what-a-scoring-change-does-to-them)).
 
 **First outside team:** the maker of [GlassBox](https://github.com/KINGots7/glassbox-subnet) (testnet subnet 768) ran v0.4.2 on 25 December: "super fast, lightweight
@@ -88,8 +89,9 @@ Scripted miners show whether a cheat can pay. These three commands use what real
 mainnet epoch from a public archive node
 (no key, about 6 seconds on our connection; on a slow one it says how far it is) and compares what the chain paid with what our step pays on the same inputs. Any subnet works, also on testnet
 (`--network test`), and `-v` shows the five miners with the largest differences. For 78 subnets, every one
-that meets a rule anyone can apply again (`examples/mainnet/check_list.py`), **77 match and one misses narrowly** (subnet 51, cause not found);
-4,171 paid uids (in 31 subnets one of them is the owner's own).
+that meets a rule anyone can apply again (`examples/mainnet/check_list.py`), **77 match and one misses narrowly** (subnet 51, cause not found). In 31 of them a match says little: all counted validators say the same, or only one
+counts. In the 47 where they disagree, **46 match**.
+4,171 paid uids were compared (in 31 subnets one of them is the owner's own).
 All of them, the miss included: [examples/mainnet/RESULTS.md](https://github.com/swiftbotlabs/incentive-ci/blob/main/examples/mainnet/RESULTS.md).
 That is one moment on 25 December. Over a week, not every epoch matches: on SN13, one epoch every three hours from 17 to 25 December, **54 of 61**
 match, and the other seven are off by at most 0.03% of the total ([OVER_TIME.md](https://github.com/swiftbotlabs/incentive-ci/blob/main/examples/mainnet/OVER_TIME.md), cause not found). Earlier it does not hold:
@@ -251,7 +253,7 @@ scoring never imports, is an error, not a survivor.
 > rules at commit `588031c` (`incentive_ci/ports/sn13.py`), run offline with a simplified consensus step. The same suite also runs on
 > SN13's own scoring code, unmodified, in a sandbox (`examples/sn13/real/`): every test outcome and every share is the same, and raw
 > weights agree to 8.2e-8. The first such run found one rule the port lacked (the 128 MB bucket limit), now ported and tested. The consensus
-> step has been checked against 78 real mainnet epochs, 77 match ([examples/mainnet](https://github.com/swiftbotlabs/incentive-ci/blob/main/examples/mainnet/RESULTS.md)). The miners in these
+> step has been checked against 78 real mainnet epochs: 77 match, and 46 of the 47 in which validators disagree ([examples/mainnet](https://github.com/swiftbotlabs/incentive-ci/blob/main/examples/mainnet/RESULTS.md)). The miners in these
 > tests are scripted; real miners' numbers are used only in "Real miners" above. See "Port vs live" below. Synth (SN50) has the same pair: a port pinned to Synth's own published tests, and
 > an adapter over Synth's own functions (section "Synth (SN50)").
 
@@ -543,8 +545,9 @@ way a maintainer might, with a reasonable commit message:
 | Synth | `synth/validator/reward.py` L464: the p95 that fills missed answers is taken over every answer, capped ones included | **red**: 1 failed, 5 passed, 2 xfailed (`test_a_miss_is_scored_like_the_field_not_like_garbage`: garbage answers in the field now set the score a miss is filled with) |
 
 The same three runs were made first on 18 Dec in our sandbox (Python 3.14, the scoring code's own dependency pins), with the same
-outcomes; the base branch is green there too (SN13 16 passed, 2 xfailed; Synth 6 passed, 2 xfailed). The forks are ours; no subnet
-team has adopted the kit yet.
+outcomes; the base branch is green there too (SN13 16 passed, 2 xfailed; Synth 6 passed, 2 xfailed). The forks are ours. One
+outside team runs the kit in its own CI: [Assay](https://github.com/AncungAulia/assay) (testnet subnet 743) merged it on 27 December ([first run](https://github.com/AncungAulia/assay/actions/runs/52038070795)).
+No mainnet subnet does yet.
 
 ## Port vs live
 - **Checked:** the port against SN13's own published test expectations (6 tests); the whole SN13 suite on SN13's own scoring code (same
@@ -553,7 +556,7 @@ team has adopted the kit yet.
   (same outcomes, 25 of 25 shares identical, 7 of 7 mutations caught).
 - **Not checked yet:** SN13's live validators (defences outside the ported rules, such as S3 validation and OnDemand jobs, are inputs
   here, not modelled); bonds, dividends, liquid alpha and commit-reveal (the incentive step is checked against yuma-simulation's
-  Yuma 3 and testnet epochs; the consensus step also matches 77 of 78 mainnet epochs).
+  Yuma 3 and testnet epochs; the consensus step also matches 77 of 78 mainnet epochs, 46 of the 47 in which validators disagree).
 - **Checked on testnet, 23-24 Dec 2026** ([examples/testnet](https://github.com/swiftbotlabs/incentive-ci/blob/main/examples/testnet/README.md)): validators on our own subnet set the weights
   SN13's scorer produced, one of them colluding. In two
   epochs the chain paid the 8 miners the split this tool computes (largest difference 1.5e-5): each copier 0.102, the honest miner they

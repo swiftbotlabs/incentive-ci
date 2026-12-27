@@ -46,5 +46,5 @@ The library and the Action stay MIT-licensed and pinned by release. If teams wan
 maintaining its adapter and its list of rule mutations, and reviewing scoring changes before they ship.
 
 ## Where we are today
-Two live subnets are covered on their own code. **No outside team uses it yet**: the demo repository is our own fork and issue #950 has no reply.
-On the Bittensor testnet, the chain paid our own test subnet's miners the split the tool computes, and it matches one epoch on each of eleven other testnet subnets. The next milestone is one outside team running the check on its own repository.
+Two live subnets are covered on their own code. One outside team runs it in its own CI since 27 December: Assay (testnet subnet 743). **No mainnet subnet does yet**: the demo repository is our own fork and issue #950 has no reply.
+On the Bittensor testnet, the chain paid our own test subnet's miners the split the tool computes, and it matches one epoch on each of eleven other testnet subnets. The next milestone is a mainnet subnet running the check on its own repository.
