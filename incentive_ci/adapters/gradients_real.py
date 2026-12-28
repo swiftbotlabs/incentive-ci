@@ -1,4 +1,4 @@
-"""Gradients adapter over Gradients' OWN code (rayonlabs/G.O.D), not the port.
+"""Gradients adapter over Gradients' OWN code (gradients-ai/G.O.D), not the port.
 
 It executes the checkout you point it at: on your own machine, run it only on a checkout you trust or inside a sandbox. In
 Gradients' own CI it would run Gradients' own code on every pull request (examples/gradients-in-repo/).

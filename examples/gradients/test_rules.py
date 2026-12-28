@@ -1,6 +1,6 @@
 """Gradients (SN56) rules, one test per line a careless commit could change. Run: incentive-ci run examples/gradients
 
-The port is incentive_ci/ports/gradients.py (rayonlabs/G.O.D @ bda7fa3, read only, never run). tests/test_gradients_port.py pins
+The port is incentive_ci/ports/gradients.py (gradients-ai/G.O.D @ bda7fa3, read only, never run). tests/test_gradients_port.py pins
 the same port to the subnet's OWN published numbers; this file guards each rule the mutation catalogue breaks.
 Positive control: `incentive-ci run examples/gradients --mutate gradients:dedup_then_reindex` pays a hotkey holding two positions
 once and moves every later rank up, and the ladder tests fail.

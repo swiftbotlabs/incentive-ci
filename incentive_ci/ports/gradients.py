@@ -1,4 +1,4 @@
-"""Faithful port of Gradients' (SN56, Rayon Labs) weight rule, from rayonlabs/G.O.D at commit bda7fa3 (28 Dec 2026).
+"""Faithful port of Gradients' (SN56, Rayon Labs) weight rule, from gradients-ai/G.O.D at commit bda7fa3 (28 Dec 2026).
 
 Every function cites the file and lines it reproduces. Gradients pays tournaments: each of three types (text, quant, image) has a
 pool, each pool is split over that tournament's paid places, every active participant is paid a flat participation weight, and

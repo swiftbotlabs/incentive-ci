@@ -1,7 +1,7 @@
 """Gradients rule mutations and proposals for the mutation report (`incentive-ci mutants examples/gradients`).
 
 Each mutation breaks one rule of the port (incentive_ci/ports/gradients.py) the way a careless commit to Gradients could; the line
-cited is the Gradients line the port reproduces (rayonlabs/G.O.D @ bda7fa3). A mutation the suite does not catch is a survivor: a
+cited is the Gradients line the port reproduces (gradients-ai/G.O.D @ bda7fa3). A mutation the suite does not catch is a survivor: a
 rule no test guards.
 """
 from __future__ import annotations

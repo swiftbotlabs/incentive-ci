@@ -1,7 +1,7 @@
 """Gradients (SN56) incentive tests: whom the rule pays, given a set of tournament results. Run: incentive-ci run examples/gradients
 
 Each test is a property an owner of this subnet would want to hold on every commit. The shares are the weights the chain would be
-set to, from the ported rule (incentive_ci/ports/gradients.py, rayonlabs/G.O.D @bda7fa3, read only). test_rules.py beside this file
+set to, from the ported rule (incentive_ci/ports/gradients.py, gradients-ai/G.O.D @bda7fa3, read only). test_rules.py beside this file
 pins the arithmetic itself; this file asks what the arithmetic means for a miner choosing what to do.
 """
 import pytest
