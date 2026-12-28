@@ -23,7 +23,8 @@ from typing import Callable, Dict, List, Optional
 # modules that define entries, imported on demand: prefix -> module
 CATALOGUES = {"sn13": "incentive_ci.ports.sn13_mutants", "synth": "incentive_ci.ports.synth_mutants",
               "vanta": "incentive_ci.ports.vanta_mutants",
-              "gradients": "incentive_ci.ports.gradients_mutants"}
+              "gradients": "incentive_ci.ports.gradients_mutants",
+              "nova": "incentive_ci.ports.nova_mutants"}
 
 
 @dataclass
