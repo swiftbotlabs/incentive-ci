@@ -28,19 +28,31 @@ MODULES = ("validator.scoring.tournaments", "validator.scoring.constants", "vali
 
 
 def _minio_stub() -> None:
-    """`minio` is imported for an object store client the scoring path never calls (see the module docstring). A stub keeps the
-    import chain whole without installing it; if the scoring code ever reached it, every attribute raises."""
+    """`minio` is imported for an object store client the scoring path never calls (see the module docstring).
+
+    The checkout builds that client AT IMPORT TIME (`validator/infrastructure/minio_client.py` L149 constructs
+    `AsyncMinioClient`, whose `__init__` L33 constructs `Minio`), so the stub has to CONSTRUCT without complaint and refuse only
+    when something is actually called on it. A stub that raised in its constructor would break the import of the scoring module,
+    which is how this was found.
+    """
     import types
 
     if "minio" in sys.modules:
         return
 
-    class _Unreachable:
-        def __init__(self, *a, **k):
-            raise RuntimeError("the scoring path reached minio, which this stub does not provide")
+    class _Unused:
+        """Constructs, keeps its arguments, and refuses every call made on it."""
+
+        def __init__(self, *args: Any, **kwargs: Any):
+            self._args = (args, kwargs)
+
+        def __getattr__(self, name: str):
+            def refuse(*args: Any, **kwargs: Any):
+                raise RuntimeError(f"the scoring path called minio.{name}, which this stub does not provide")
+            return refuse
 
     mod = types.ModuleType("minio")
-    mod.Minio = _Unreachable
+    mod.Minio = _Unused
     mod.S3Error = type("S3Error", (Exception,), {})
     error = types.ModuleType("minio.error")
     error.S3Error = mod.S3Error
