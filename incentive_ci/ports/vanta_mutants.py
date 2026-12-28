@@ -59,15 +59,8 @@ def _penalise_the_open_loss():
     vanta.weekly_settlement = settlement
 
 
-@register("vanta:mark_on_penalised_balance", "the week's high-water mark advances on the penalised balance, not the raw one",
-          "debt_based_scoring.py L396")
-def _mark_on_penalised_balance():
-    def settlement(orders, fees=0.0, unrealized_pnl=0.0, balance_before=0.0, hwm_before=0.0):
-        penalized = sum(o.realized_pnl * o.penalty if o.realized_pnl > 0 else o.realized_pnl for o in orders) - fees
-        payout = max(0.0, balance_before + penalized - hwm_before + min(0.0, unrealized_pnl))
-        balance_after = balance_before + penalized
-        return payout, balance_after, max(hwm_before, balance_after)
-    vanta.weekly_settlement = settlement
+# No "mark on the penalised balance" entry: under this port it is an equivalent mutant (see examples/vanta/test_rules.py). Vanta's
+# own difference between the raw mark and the penalised payout lives in the per-stretch escrow, which this port does not model.
 
 
 @register("vanta:no_week_clamp", "an entity's week may be negative, carrying a bad week into the next one",

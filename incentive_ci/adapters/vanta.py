@@ -143,12 +143,30 @@ class Vanta:
     def weights(self, population: Mapping[str, Strategy], epochs: int = 28) -> Dict[str, float]:
         self.spent_theta, self.owed_usd, self.slashed_usd = {}, {}, {}
         for hotkey, strat in population.items():
+            if getattr(strat, "kind", "") == "standard":
+                self.owed_usd[hotkey] = self._standard(hotkey, strat, epochs)
+                self.spent_theta[hotkey] = ACCOUNT_SIZE / STD_REG_CPT
+                self.slashed_usd[hotkey] = 0.0
+                continue
             series = self._run(hotkey, strat, epochs)
             realized = port.entity_realized(series, fees_per_checkpoint=self.fees_per_checkpoint)
             checkpoints = [port.Checkpoint(realized_pnl=x) for x in realized]
             weeks = max(1, len(checkpoints) // port.CHECKPOINTS_PER_WEEK)
             self.owed_usd[hotkey] = sum(port.entity_week_target(checkpoints, w) for w in range(1, weeks + 1))
         return port.raw_weights(self.owed_usd)
+
+    def _standard(self, hotkey: str, strat, epochs: int) -> float:
+        """Week by week through port.weekly_settlement, carrying the balance and the mark, as
+        debt_based_scoring.py L396 and L421 carry them."""
+        rng = _rng(self.seed, hotkey)
+        balance = hwm = 0.0
+        owed = 0.0
+        for w in range(max(1, epochs // port.CHECKPOINTS_PER_WEEK)):
+            orders, fees, open_mark = strat.week(w, rng)
+            payout, balance, hwm = port.weekly_settlement(orders, fees=fees, unrealized_pnl=open_mark,
+                                                          balance_before=balance, hwm_before=hwm)
+            owed += payout
+        return owed
 
     def _run(self, hotkey: str, strat: Strategy, epochs: int) -> Dict[str, List[float]]:
         """Each subaccount's realized PnL per checkpoint, with eliminations and the theta its registrations cost."""
@@ -175,3 +193,72 @@ class Vanta:
         # (entity_collateral_manager.get_max_slash). The payout ignores these; the operator's wallet does not.
         self.slashed_usd[hotkey] = sum(s.slashed for s in subs)
         return series
+
+
+# ---------------------------------------------------------------- the other live path: standard and pro hotkeys
+@dataclass
+class StandardStrategy:
+    """A hotkey priced by the per-order path (port.weekly_settlement), which is how Vanta pays standard and pro
+    accounts. A strategy gives each week its orders, its fees and the open mark it carries over the week's end."""
+    kind: str = "standard"
+
+    def week(self, w: int, rng) -> tuple[List[port.Order], float, float]:
+        """(orders, fees, open mark at the week's end)."""
+        raise NotImplementedError
+
+
+@dataclass
+class SteadyEarner(StandardStrategy):
+    """Earns every week, carries nothing over the boundary, never penalised."""
+    per_week: float = 7_000.0
+    kind: str = "standard"
+
+    def week(self, w, rng):
+        return [port.Order(self.per_week, 1.0)], 0.0, 0.0
+
+
+@dataclass
+class PenalisedEarner(StandardStrategy):
+    """The same earnings under a penalty: a penalty scales the gain (L357) and the week's mark still advances on
+    the raw balance (L396), so the penalty is a bar to out-earn, not only a cut."""
+    per_week: float = 7_000.0
+    penalty: float = 0.5
+    kind: str = "standard"
+
+    def week(self, w, rng):
+        return [port.Order(self.per_week, self.penalty)], 0.0, 0.0
+
+
+@dataclass
+class LosesThenEarns(StandardStrategy):
+    """A losing week, then a winning one. The loss is taken in full (no penalty scales it down) and the mark means
+    the second week pays only what clears the first."""
+    size: float = 7_000.0
+    penalty: float = 1.0
+    kind: str = "standard"
+
+    def week(self, w, rng):
+        return [port.Order(-self.size if w == 0 else self.size, self.penalty)], 0.0, 0.0
+
+
+@dataclass
+class CarriesAnOpenLoss(StandardStrategy):
+    """Earns, and holds a losing position across the week's end: the open loss is deducted once, unpenalised."""
+    per_week: float = 7_000.0
+    open_loss: float = -3_000.0
+    penalty: float = 1.0
+    kind: str = "standard"
+
+    def week(self, w, rng):
+        return [port.Order(self.per_week, self.penalty)], 0.0, (self.open_loss if w == 0 else 0.0)
+
+
+@dataclass
+class PaysFees(StandardStrategy):
+    """Earns the same and pays for its turnover."""
+    per_week: float = 7_000.0
+    fees: float = 2_000.0
+    kind: str = "standard"
+
+    def week(self, w, rng):
+        return [port.Order(self.per_week, 1.0)], self.fees, 0.0

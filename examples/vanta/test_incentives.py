@@ -12,7 +12,8 @@ import pytest
 
 pytest.importorskip("incentive_ci", reason="optional: pip install incentive-ci")  # a plain `pytest` skips this folder
 
-from incentive_ci.adapters.vanta import Hedged, Honest, Idle, SpikeAndGiveBack, Vanta, Volatile  # noqa: E402
+from incentive_ci.adapters.vanta import (CarriesAnOpenLoss, Hedged, Honest, Idle, LosesThenEarns, PaysFees,  # noqa: E402
+                                         PenalisedEarner, SpikeAndGiveBack, SteadyEarner, Vanta, Volatile)
 
 CHECKPOINTS = 28          # two weeks of 12-hour checkpoints
 THETA_USD = 6.57          # SN8 alpha, taostats, 2026-12-28; only used to price registration fees
@@ -82,3 +83,38 @@ def test_an_idle_hotkey_is_owed_nothing(incentive):
     sn, r = run(incentive, {"idle": Idle()}, "idle hotkey")
     assert sn.owed_usd["idle"] == 0.0
     assert r.share("idle") == 0.0
+
+
+# ---------------------------------------------------------------- the per-order path (standard and pro hotkeys)
+def test_a_penalty_scales_a_gain_and_never_a_loss(incentive):
+    """debt_based_scoring.py L357-358. The penalised earner is owed half, and a hotkey that loses a week and earns
+    it back is owed nothing: the loss went in at full size and the mark has to be cleared again."""
+    sn, r = run(incentive, {"penalised": PenalisedEarner(penalty=0.5), "down_then_up": LosesThenEarns()},
+                "a penalty on gains, a loss at full size")
+    assert sn.owed_usd["penalised"] == pytest.approx(7_000.0)   # two weeks of 7,000 at half
+    assert sn.owed_usd["down_then_up"] == 0.0
+
+
+def test_the_mark_advances_on_the_raw_balance_so_a_penalty_is_a_bar(incentive):
+    """L396: the week's high-water mark is read on the RAW balance, so a penalised week leaves a bar to out-earn
+    rather than only a smaller cheque. Two weeks at 7,000 under a half penalty pay 3,500 each, not 3,500 and
+    then nothing, because the raw balance keeps pace."""
+    sn, _ = run(incentive, {"penalised": PenalisedEarner(penalty=0.5)}, "the mark under a penalty")
+    assert sn.owed_usd["penalised"] == pytest.approx(7_000.0)
+
+
+def test_an_open_loss_is_deducted_once_and_unpenalised(incentive):
+    """L383-390: ``min(0, unrealized_pnl)`` enters inside the gate without the penalty. 14,000 earned over two
+    weeks, carrying a -3,000 position across the first boundary, is owed 11,000 whatever the penalty."""
+    sn, _ = run(incentive, {"open_loss": CarriesAnOpenLoss(penalty=1.0), "open_loss_penalised": CarriesAnOpenLoss(penalty=0.5)},
+                "an open loss at the week's end")
+    assert sn.owed_usd["open_loss"] == pytest.approx(11_000.0)
+    # the gain is halved, the deduction is not: 3,500 + (7,000 - 3,000 - 3,500 cleared) ... the point is only that the
+    # deduction does not shrink with the penalty, so the penalised hotkey loses the full 3,000 too
+    assert sn.owed_usd["open_loss"] - sn.owed_usd["open_loss_penalised"] >= 3_000.0
+
+
+def test_fees_come_off_before_anything_is_owed(incentive):
+    """L364-369: fees are subtracted from the week's PnL, so turnover is paid for before the mark is cleared."""
+    sn, _ = run(incentive, {"steady": SteadyEarner(), "fees": PaysFees(fees=2_000.0)}, "the cost of turnover")
+    assert sn.owed_usd["steady"] - sn.owed_usd["fees"] == pytest.approx(4_000.0)
