@@ -17,6 +17,8 @@ jobs:
         with:
           path: incentive_tests
           python-version: "3.12"
-          # the only thing the scoring path needs; no database, no chain client, no bittensor
+          # the only thing the scoring path needs; no database, no chain client, no bittensor. minio is stubbed by the kit.
           install: pydantic==2.13.4
+          # this repository's own addopts use pytest-random-order, which the kit does not install
+          args: -o addopts=
           json: incentive-results.json

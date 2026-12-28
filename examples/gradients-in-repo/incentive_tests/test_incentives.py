@@ -5,10 +5,10 @@ every pull request: a change to the place ladder that pays a cheat, breaks the p
 ranks earn turns the check red. Locally:
 
   pip install "incentive-ci @ git+https://github.com/swiftbotlabs/incentive-ci@v0.4.9" pydantic
-  incentive-ci run incentive_tests
+  incentive-ci run incentive_tests -o addopts=
 
-Nothing is replaced and nothing is stubbed: validator/scoring/tournaments.py needs only pydantic and the standard library on this
-path. The numbers below are this repository's own: 0.85 / 0.10 / 0.05 are the base shares its tests/validator/scoring/
+One module is stubbed, `minio`, which the import chain pulls in for an object store client this path never calls; apart from that
+validator/scoring/tournaments.py needs pydantic and the standard library. The numbers below are this repository's own: 0.85 / 0.10 / 0.05 are the base shares its tests/validator/scoring/
 test_tournament_pools.py names, and the caps come from validator/scoring/constants.py.
 """
 import os

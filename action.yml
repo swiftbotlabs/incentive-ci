@@ -16,6 +16,11 @@ inputs:
   install:
     description: Extra pip arguments for what your scoring code imports (e.g. "numpy" or "-r requirements-scoring.txt")
     default: ""
+  args:
+    description: >
+      Extra arguments for pytest, when your repository's own options get in the way (e.g. -o addopts= if your pyproject's
+      addopts need plugins this action does not install)
+    default: ""
 runs:
   using: composite
   steps:
@@ -32,8 +37,9 @@ runs:
       env:
         IC_PATH: ${{ inputs.path }}
         IC_JSON: ${{ inputs.json }}
+        IC_ARGS: ${{ inputs.args }}
       run: |
-        if [ -n "$IC_JSON" ]; then incentive-ci run "$IC_PATH" --json "$IC_JSON"; else incentive-ci run "$IC_PATH"; fi
+        if [ -n "$IC_JSON" ]; then incentive-ci run "$IC_PATH" --json "$IC_JSON" $IC_ARGS; else incentive-ci run "$IC_PATH" $IC_ARGS; fi
     - if: ${{ always() && inputs.json != '' }}
       uses: actions/upload-artifact@v4
       with:

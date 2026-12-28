@@ -9,8 +9,10 @@ What it imports, unmodified, from the checkout:
   - validator/scoring/constants.py (the shares themselves),
   - validator/tournament/models.py `PlaceBonusWins`, `TournamentResultsWithWinners` (the shapes those functions read).
 
-Nothing is replaced: that module needs only pydantic and the standard library. There is no database, no chain client and no
-bittensor import on this path, which is why the kit is three files and no stubs.
+One module is replaced, and only one: `minio`. The import chain is tournaments.py L19 -> validator/tournament/models.py L30
+(DecoderSnapshot) -> validator/tournament/decoder_snapshot.py L43 -> validator/infrastructure/minio_client.py L10
+`from minio import Minio`, which is an object store client the scoring path never calls. Everything else the path needs is pydantic
+and the standard library: no database, no chain client, no bittensor.
 
 The weight vector around the pools (validator/scoring/weights.py) reads the metagraph through fiber and is NOT run here; the port's
 `node_weights` covers it, and the in-repo tests are about the ladder, which is where a scoring change lands.
@@ -25,9 +27,31 @@ GOD_COMMIT = "bda7fa34efaaf3263327cd753728a07d4ce79be9"
 MODULES = ("validator.scoring.tournaments", "validator.scoring.constants", "validator.tournament.models")
 
 
+def _minio_stub() -> None:
+    """`minio` is imported for an object store client the scoring path never calls (see the module docstring). A stub keeps the
+    import chain whole without installing it; if the scoring code ever reached it, every attribute raises."""
+    import types
+
+    if "minio" in sys.modules:
+        return
+
+    class _Unreachable:
+        def __init__(self, *a, **k):
+            raise RuntimeError("the scoring path reached minio, which this stub does not provide")
+
+    mod = types.ModuleType("minio")
+    mod.Minio = _Unreachable
+    mod.S3Error = type("S3Error", (Exception,), {})
+    error = types.ModuleType("minio.error")
+    error.S3Error = mod.S3Error
+    sys.modules["minio"] = mod
+    sys.modules["minio.error"] = error
+
+
 def load_gradients(root: str) -> Any:
     """Import the checkout's own scoring module and return it. ``root`` is the repository root (the folder holding `validator/`)."""
     root = os.path.abspath(root)
+    _minio_stub()
     if not os.path.isdir(os.path.join(root, "validator", "scoring")):
         raise FileNotFoundError(f"{root} does not look like a G.O.D checkout (no validator/scoring/)")
     if root not in sys.path:
