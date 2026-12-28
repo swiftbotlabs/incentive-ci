@@ -56,9 +56,13 @@ def test_a_place_outside_the_paid_ranks_earns_nothing():
 
 
 def test_a_hotkey_holding_two_positions_is_paid_both_of_them():
-    """The comment at tournaments.py L659-665 records the bug this guards: summing by hotkey, never deduplicating and reindexing."""
+    """The comment at tournaments.py L659-665 records the bug this guards: summing by hotkey, never deduplicating and reindexing.
+
+    With the runner-up's share sent to the boss, who is also the champion, one hotkey holds both paid places and is paid both
+    shares: 0.90 + 0.10 under the legacy rule, which is the whole pool. Deduplicating and reindexing would pay it 0.90 and move
+    the next entrant up."""
     two = SN.tournament_weights({"champ": 1, "runner_up": 2}, rule=LEGACY, champion="champ", shares_to_boss=(2,))
-    assert two["champ"] == pytest.approx(0.95)
+    assert two["champ"] == pytest.approx(1.0)
     assert "runner_up" not in two
 
 
