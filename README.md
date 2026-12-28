@@ -46,7 +46,9 @@ Honest miners that are about 8% or 12% better still won all 16 of their tests, s
 Four live subnets ship as examples, each with a port that cites its source lines: SN13 Data Universe and Synth (SN50, its Crypto 24h
 competition), both with an adapter that also runs the subnet's own code; Vanta (SN8), whose two payout functions disagree with each
 other, pinned to the numbers Vanta's own tests publish; and Gradients (SN56), whose tournament ladder is pinned to the base shares its
-own tests name. A subnet adds the suite with a test folder and one CI file.
+own tests name. A subnet adds the suite with a test folder and one CI file. For both new ports, our consensus step also
+reproduces what the chain paid at their newest epoch on the day they were ported (subnet 8 block 9820539, subnet 56 block 9820491,
+largest difference 1.44e-05 of the total against a limit of 4.6e-05: `examples/mainnet/RESULTS.md`).
 Built for the 2026 Bittensor Global Hackathon (Developer Tools & Infrastructure), from 1 December 2026.
 
 Who it is for, how a subnet adopts it and what it costs: [docs/go-to-market.md](https://github.com/swiftbotlabs/incentive-ci/blob/main/docs/go-to-market.md).

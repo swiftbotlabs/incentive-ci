@@ -91,3 +91,19 @@ most 3/65535 (4.6e-5 of the total). The chain cuts shares to steps of 1/65535, s
 | 137 | 9798696 | 2 | 1 | 4 | 1.1e-05 | 0.7 | match | 1.1e-05 |
 | 140 | 9798731 | 3 | 1 | 3 | 1.3e-05 | 0.8 | match | 8.7e-06 |
 | 141 | 9798683 | 2 | 2 | 2 | 9.7e-06 | 0.6 | match | 1.1e-05 |
+
+## 28 December 2026: the two subnets ported that day, checked again at their newest epoch
+
+The table above is one fixed run of 25 December. These two lines are a separate check, made the day Vanta (SN8) and
+Gradients (SN56) were ported, on whatever epoch was newest at the time, so that the ports stand beside a chain
+reading of the same subnets rather than only beside their own code.
+
+| netuid | block | validators | weight lists | paid miners | largest difference | limit | result |
+|---|---|---|---|---|---|---|---|
+| 8 | 9820539 | 11 | 5 | 19 | 1.44e-05 (uid 4) | 4.6e-05 | match |
+| 56 | 9820491 | 12 | 3 | 16 | 1.44e-05 (uid 105) | 4.6e-05 | match |
+
+Command: `incentive-ci epoch --netuid 8` and `--netuid 56`, against https://archive.chain.opentensor.ai, no key.
+What it compares is the consensus step only: each miner's share of the pay, on the chain and calculated here from
+the same weights and stakes. It says nothing about whether the subnet's own scoring is right, which is what the
+ports and their suites are for.
