@@ -43,8 +43,10 @@ Honest miners that are about 8% or 12% better still won all 16 of their tests, s
 
 [Assay](https://github.com/AncungAulia/assay) (testnet subnet 743) asked us to check its scoring. We found one hole: a hunter could report every answer as wrong, repeat one known seller error to pad its claims, and still pass the precision gate. It worked in 12 of 12 simulated rounds, with a mean score of 6.5, where a plain spammer gets 0. Honest hunters still scored more. We reported it privately. Aulia fixed it the same day ([scoring v3](https://github.com/AncungAulia/assay/blob/368deb038b7590b295c001fceda336c30b9210fb/docs/SCORING_CHANGES.md#version-3-26-dec-2026)), rescored all 428 past runs with no change, and kept our attack as a test.
 
-Two live subnets ship as examples, each with a port that cites its source lines and an adapter that runs the subnet's own code: SN13 Data
-Universe, and Synth (SN50) in one of its competitions, Crypto 24h. A subnet adds the suite with a test folder and one CI file.
+Four live subnets ship as examples, each with a port that cites its source lines: SN13 Data Universe and Synth (SN50, its Crypto 24h
+competition), both with an adapter that also runs the subnet's own code; Vanta (SN8), whose two payout functions disagree with each
+other, pinned to the numbers Vanta's own tests publish; and Gradients (SN56), whose tournament ladder is pinned to the base shares its
+own tests name. A subnet adds the suite with a test folder and one CI file.
 Built for the 2026 Bittensor Global Hackathon (Developer Tools & Infrastructure), from 1 December 2026.
 
 Who it is for, how a subnet adopts it and what it costs: [docs/go-to-market.md](https://github.com/swiftbotlabs/incentive-ci/blob/main/docs/go-to-market.md).
@@ -77,10 +79,14 @@ one 200 MB bucket vs no data       oversize             1   0.00490     0.00490 
 21 passed, 2 xfailed
 ```
 
-Suites (run 26 Dec 2026 at v0.4.8): tool tests `pytest tests` -> 118 passed, 2 skipped (the skipped tests are the
+Suites (run 28 Dec 2026): tool tests `pytest tests` -> 154 passed, 2 skipped (the skipped tests are the
 yuma-simulation bridge, which pass with yuma-simulation installed); SN13 -> 21 passed, 2 xfailed (also on SN13's own code,
-`examples/sn13/real/`); Synth -> 6 passed, 2 xfailed; subnet template (run `examples/subnet_template/fetch.sh` first) -> 2 passed,
-3 xfailed (in CI).
+`examples/sn13/real/`); Synth -> 6 passed, 2 xfailed; Vanta -> 19 passed; Gradients -> 18 passed; subnet template (run
+`examples/subnet_template/fetch.sh` first) -> 2 passed, 3 xfailed (in CI).
+
+Mutation reports, one line each: SN13 15 of 15, Synth 7 of 7, Vanta 7 of 7, Gradients 8 of 8
+(`docs/mutation-report-*.md`). Vanta's first run was 6 of 8 and Gradients' tests were written against the catalogue, so the two
+numbers mean different things: Vanta's two survivors were real gaps in our own suite, and closing them is what the report is for.
 
 ## Real miners: what a scoring change does to them
 Scripted miners show whether a cheat can pay. These three commands use what really happened.
