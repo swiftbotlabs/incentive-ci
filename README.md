@@ -265,6 +265,11 @@ scoring never imports, is an error, not a survivor.
 > step has been checked against 78 real mainnet epochs: 77 match, and 46 of the 47 in which validators disagree ([examples/mainnet](https://github.com/swiftbotlabs/incentive-ci/blob/main/examples/mainnet/RESULTS.md)). The miners in these
 > tests are scripted; real miners' numbers are used only in "Real miners" above. See "Port vs live" below. Synth (SN50) has the same pair: a port pinned to Synth's own published tests, and
 > an adapter over Synth's own functions (section "Synth (SN50)").
+>
+> **What this does not test.** These suites hold the rule that turns validated work into pay: caps, splits, credibility, ageing,
+> places, tie-breaks. They do not test whether the validation itself can be fooled. SN13's own state reset of 7 December is an
+> example of the second kind - its commit says padded Reddit bodies had been passing validation at full size since 6 December - and
+> our fifteen SN13 mutations would not have caught it. Different layer, different test.
 
 ## Built during the hackathon, and what we reused
 
