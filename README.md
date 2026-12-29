@@ -167,11 +167,11 @@ under `src/`), reads the reward function, the validator's `update_scores` (an ov
   and two known weaknesses of the template's rules as strict xfails (relaying pays; identical honest miners get very different
   shares from sampling luck). If your subnet fixed one, the run reports XPASS(strict) and fails: delete that mark and keep the test.
 - `.github/workflows/incentive-ci.yml`: on every pull request (also from a fork) and on push to `main` or `master`,
-  `actions/checkout@v5` and `uses: swiftbotlabs/incentive-ci@v0.4.8` with
+  `actions/checkout@v5` and `uses: swiftbotlabs/incentive-ci@v0.4.9` with
   `path: tests/incentives`.
 
 **On GitLab:** `incentive-ci init --ci gitlab` writes the same `tests/incentives/` files and, instead of the workflow, a GitLab CI job
-`.gitlab/incentive-ci.yml` (merge requests and the default branch, `python:3.12-slim`, installs this repository's `v0.4.8` source archive, runs
+`.gitlab/incentive-ci.yml` (merge requests and the default branch, `python:3.12-slim`, installs this repository's `v0.4.9` source archive, runs
 `incentive-ci run tests/incentives --json incentive-ci.json` and keeps the JSON as an artifact; no variables or tokens used). It adds
 `.gitlab-ci.yml` with one `include:` of that job only if you have none; an existing `.gitlab-ci.yml` is never edited, and init prints
 the two lines to add to it.
@@ -277,8 +277,9 @@ scoring never imports, is an error, not a survivor.
 
 **Disclosure.** Every line of code in this repository was written during the 2026 Bittensor Global Hackathon. Work started on
 1 December 2026 (first commit 14:52 UTC); no code of ours from before the hackathon is in it. The public history starts at `aeb2f6a`
-(5 December), which squashes the first four days of private commits into one. We reuse, without vendoring, five third-party projects
-and some ordinary libraries:
+(5 December), which squashes the first four days of private commits into one. We reuse, without vendoring, five third-party projects —
+four MIT-licensed (SN13 Data Universe, Synth, the official subnet template, yuma-simulation) and subtensor's `run_epoch.rs`, which we
+read only to compare the consensus step — and some ordinary libraries:
 
 | reused | version | how it is used | in this repo? |
 |---|---|---|---|
@@ -320,6 +321,7 @@ hackathon. It is not in this repository and is not part of what we ask judges to
 | 26 Dec | v0.4.6 after a note from the maker of Loophole: a known weakness can be listed for one case of a test, and the examples mark each case on its own | `incentive_ci/init_scorer.py`, `tests/test_init_scorer.py` (`test_known_can_name_one_case`) |
 | 26 Dec | v0.4.7: an eighth ready-made question, when the only good miner stops, does its pay go to miners no better than the baseline | `incentive_ci/scorer.py` (`Baseline`), `tests/test_init_scorer.py` (`test_the_best_miner_stops`) |
 | 26 Dec | v0.4.8: generated suites no longer break a maintainer's plain `pytest` when incentive-ci is not installed. The files `init` writes now start with `pytest.importorskip("incentive_ci")`, so a plain `pytest` **skips** that folder instead of erroring on collection. And `incentive-ci run` now **exits non-zero if no test actually ran** (e.g. a failed install leaves every test skipped), so CI goes red instead of looking green. **If you already ran an earlier `init`: add one line, `pytest.importorskip("incentive_ci")`, at the top of your `tests/incentives/*.py` (right after `import pytest`, before any `incentive_ci` import).** | `incentive_ci/init.py`, `incentive_ci/init_scorer.py`, `incentive_ci/pytest_plugin.py`, `tests/test_run_guard.py`, `tests/test_init.py`, `tests/test_init_scorer.py` |
+| 28 Dec | v0.4.9: three more live subnets ported, each pinned to what that subnet publishes about itself — Vanta (SN8), Gradients (SN56) and NOVA (SN68); 7 of 7, 8 of 8 and 7 of 7 in their mutation reports. A drop-in kit runs Gradients' own scoring code and is green against it. The Action gains an `args` input, for a repository whose own pytest needs a plugin we do not install (Gradients uses `pytest-random-order`, so its kit passes `-o addopts=`) | `incentive_ci/ports/vanta.py`, `incentive_ci/ports/gradients.py`, `incentive_ci/ports/nova.py`, `action.yml`; commits `96b3ac8`, `e7bd1f7`, `6dc0388`, `5656ee2` |
 
 Not built yet: pull requests to other teams' subnets. See "Status".
 
@@ -329,7 +331,7 @@ Not built yet: pull requests to other teams' subnets. See "Status".
 - **A CLI**: `incentive-ci run <dir> [--economics FILE] [--json FILE] [--mutate NAME]` (exit code is pytest's),
   `incentive-ci mutants <dir>` (the mutation report, below), `incentive-ci epoch` and `impact` (above), and
   `incentive-ci init [PATH] [--force] [--scorer MODULE:FUNCTION] [--ci github|gitlab]` (adoption, above).
-- **A GitHub Action** (`action.yml`): `uses: swiftbotlabs/incentive-ci@v0.4.8` with `path: <your tests>` (and `install:` for what your
+- **A GitHub Action** (`action.yml`): `uses: swiftbotlabs/incentive-ci@v0.4.9` with `path: <your tests>` (and `install:` for what your
   scoring code imports, e.g. `numpy`). Each failed test is named on the run page and the earnings table is in the job summary. This
   repo's own workflow
   (`.github/workflows/ci.yml`, on push only) runs our own test suite, the mutation report (every catalogued SN13 rule mutation must
@@ -585,7 +587,7 @@ No mainnet subnet does yet.
   nothing about rules the suite does not exercise.
 
 ## Status
-Working prototype, `v0.4.8`. Everything listed in "Built during the hackathon" above is done and in CI. Next, before the final
+Working prototype, `v0.4.9`. Everything listed in "Built during the hackathon" above is done and in CI. Next, before the final
 submission (19 January 2027): get a first
 outside team running the check in its own repository's CI (we open a pull request only where a team asks for it). It will be added to the table above only once it is done.
 
