@@ -1,5 +1,7 @@
 # Incentive CI
 
+[![CI](https://github.com/swiftbotlabs/incentive-ci/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/swiftbotlabs/incentive-ci/actions/workflows/ci.yml)
+
 **In our fork of SN13 Data Universe, one changed line paid a data copier a third of what the miner it copied earned. This tool turned
 that pull request red.**
 
