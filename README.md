@@ -11,7 +11,7 @@ that pull request red.**
 
 ![Pay per hotkey in the demo. Rule in place: copier 0, the miner it copies 0.00744, every other miner 0.00993. Rule changed: copier 0.00248, the miner it copies 0.00743, every other miner 0.00990.](https://raw.githubusercontent.com/swiftbotlabs/incentive-ci/main/docs/one-line-change.png)
 
-**Start in four steps**
+**Start in four steps** ([one-minute clip](https://youtu.be/IJwZ8Tfd1oA))
 
 ```
 pip install incentive-ci
