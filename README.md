@@ -5,7 +5,7 @@
 **In our fork of SN13 Data Universe, one changed line paid a data copier a third of what the miner it copied earned. This tool turned
 that pull request red.**
 
-[**Try it in your browser**](https://apps.swiftbotlab.workers.dev/incentive-ci/) | [Demo video](https://youtu.be/vIJtHOcAJP8) | [the pull request](https://github.com/swiftbotlabs/data-universe/pull/1) |
+[**Try it in your browser**](https://apps.swiftbotlab.workers.dev/incentive-ci/) | [Demo video](https://youtu.be/i-EpHdOp1to) | [the pull request](https://github.com/swiftbotlabs/data-universe/pull/1) |
 [red run](https://github.com/swiftbotlabs/data-universe/actions/runs/50313106654) |
 [green run](https://github.com/swiftbotlabs/data-universe/actions/runs/50313561891)
 
