@@ -1,5 +1,7 @@
 # incentive-ci 0.4.9
 
+`pip install incentive-ci==0.4.9` ([PyPI](https://pypi.org/project/incentive-ci/0.4.9/)), or `uses: swiftbotlabs/incentive-ci@v0.4.9` in a workflow.
+
 Three live subnets added, and one new input for the Action, which the third of them needed.
 
 ## Added

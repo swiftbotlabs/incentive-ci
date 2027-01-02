@@ -31,7 +31,7 @@ that breaks one of the payment rules the suite holds turns red. It covers the ch
 counts; where the validators really disagree, 46 of 47 match. `incentive-ci impact` shows what a change would do to real
 miners ([Real miners](https://github.com/swiftbotlabs/incentive-ci/#real-miners-what-a-scoring-change-does-to-them)).
 
-**First outside team:** the maker of [GlassBox](https://github.com/KINGots7/glassbox-subnet) (testnet subnet 768) ran v0.4.2 on 25 December: "super fast, lightweight
+**First outside team to try it:** the maker of [GlassBox](https://github.com/KINGots7/glassbox-subnet) (testnet subnet 768) ran v0.4.2 on 25 December: "super fast, lightweight
 install (no heavy deps) and matched block 9799654". They also found it silent for 15 seconds, too terse, and unclear for a subnet that is
 neither SN13 nor the template. v0.4.3, 24 minutes later, fixed those three: "night and day difference".
 At their request we then ran GlassBox's own scoring code against scripted miners (we were auditor and miner there: our own miner, uid 5, entered two rounds, had no answer in time in the first and scored 0.97 in the second). One operator who sent the same answer from ten hotkeys took 71% of
@@ -584,6 +584,9 @@ way a maintainer might, with a reasonable commit message:
 | SN13 | the fix commit on the first pull request (the line restored, with a comment saying why) | **green**: 16 passed, 2 xfailed |
 | Synth | `synth/validator/reward.py` L464: the p95 that fills missed answers is taken over every answer, capped ones included | **red**: 1 failed, 5 passed, 2 xfailed (`test_a_miss_is_scored_like_the_field_not_like_garbage`: garbage answers in the field now set the score a miss is filled with) |
 
+Why the SN13 counts differ: the first pull request ran the suite as it was on 18 December, with 18 tests (16 passed, 2 xfailed when green). On 24 December we added five tests for weakened rules,
+so the second one, and the suite today, have 23 (21 passed, 2 xfailed when green).
+
 The same three runs were made first on 18 Dec in our sandbox (Python 3.14, the scoring code's own dependency pins), with the same
 outcomes; the base branch is green there too (SN13 16 passed, 2 xfailed; Synth 6 passed, 2 xfailed). The forks are ours. One
 outside team runs the kit in its own CI: [Assay](https://github.com/AncungAulia/assay) (testnet subnet 743) merged it on 27 December ([first run](https://github.com/AncungAulia/assay/actions/runs/52038070795)).
@@ -609,9 +612,9 @@ No mainnet subnet does yet.
   nothing about rules the suite does not exercise.
 
 ## Status
-Working prototype, `v0.4.9`. Everything listed in "Built during the hackathon" above is done and in CI. Next, before the final
-submission (19 January 2027): get a first
-outside team running the check in its own repository's CI (we open a pull request only where a team asks for it). It will be added to the table above only once it is done.
+Working prototype, `v0.4.9`. Everything listed in "Built during the hackathon" above is done and in CI. One outside
+team, [Assay](https://github.com/AncungAulia/assay) (testnet subnet 743), runs the check in its own repository's CI since 27 December 2026. Next: a first mainnet subnet. The
+[pull request on Gradients](https://github.com/gradients-ai/G.O.D/pull/1591) (SN56) is open and has no answer yet. A mainnet subnet will be added here only once the check runs there.
 
 ## Credits
 SN13 Data Universe by Macrocosmos (MIT), read for the port and not vendored; its scoring code is executed only by `examples/sn13/real/`,
