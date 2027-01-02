@@ -47,6 +47,14 @@ Honest miners that are about 8% or 12% better still won all 16 of their tests, s
 
 [Quench](https://github.com/fexx301/quench) (testnet subnet 692) invited the same check. Its version 4 already closes a copier-padding hole its version 3 had: wrapping each of six copies in its own padding paid like about 1.7 honest translations on v3 and about 0.8 on v4, because v4 caps the match by the size the translated C needs. We added our probe configs and results ([issue](https://github.com/fexx301/quench/issues/1)) and checked two things the kit left out. A miner that stops: its EMA decays a stopped miner strictly below an honest one each round, and a recycled hotkey never inherits a dead one's weight. And a first-prover edge: proving your own translation before anyone else sees it paid about 5% more. The maintainer's version 5 removes that edge, counting a proof only from a translation's second round; we reviewed its estimate of the residual at the maintainer's request before it ships.
 
+Quench's next rule, version 6, is public with the disguises it was tried against, and its [notes](https://github.com/fexx301/quench/blob/main/docs/copying.md) name ours: the
+idea of a lasting statement after every statement of the program (version 5 paid that up to 5.91 times with brackets and free tricks, version 6 at most 1.00), the hint that led its maintainer to values stored
+and read back through memory (still up to 3.63 times on version 6, published as open), and a variant with local arrays (1.04 at most by itself).
+
+[Proof-of-Quote](https://github.com/Emart29/proof-of-quote) (testnet subnet 822) asked for the same. No cheat we tried earned more than one honest miner. One thing did not fit: a champion could register weak extra
+miners, and a better challenger then had to prove more, an edge of about 11% instead of 9.5% with 100 of them. Its maintainer changed the live rule on 31 December, so that only miners ahead of the champion count. We ran the
+test again: 9.5% with none, 9.5% with 100. Their [README](https://github.com/Emart29/proof-of-quote/blob/main/README.md) says so under "More keys do not pay on their own".
+
 Five live subnets ship as examples, each with a port that cites its source lines: SN13 Data Universe and Synth (SN50, its Crypto 24h
 competition), both with an adapter that also runs the subnet's own code; Vanta (SN8), whose two payout functions disagree with each
 other, pinned to the numbers Vanta's own tests publish; Gradients (SN56), whose tournament ladder is pinned to the base shares its
@@ -325,7 +333,7 @@ hackathon. It is not in this repository and is not part of what we ask judges to
 | 26 Dec | v0.4.8: generated suites no longer break a maintainer's plain `pytest` when incentive-ci is not installed. The files `init` writes now start with `pytest.importorskip("incentive_ci")`, so a plain `pytest` **skips** that folder instead of erroring on collection. And `incentive-ci run` now **exits non-zero if no test actually ran** (e.g. a failed install leaves every test skipped), so CI goes red instead of looking green. **If you already ran an earlier `init`: add one line, `pytest.importorskip("incentive_ci")`, at the top of your `tests/incentives/*.py` (right after `import pytest`, before any `incentive_ci` import).** | `incentive_ci/init.py`, `incentive_ci/init_scorer.py`, `incentive_ci/pytest_plugin.py`, `tests/test_run_guard.py`, `tests/test_init.py`, `tests/test_init_scorer.py` |
 | 28 Dec | v0.4.9: three more live subnets ported, each pinned to what that subnet publishes about itself — Vanta (SN8), Gradients (SN56) and NOVA (SN68); 7 of 7, 8 of 8 and 7 of 7 in their mutation reports. A drop-in kit runs Gradients' own scoring code and is green against it. The Action gains an `args` input, for a repository whose own pytest needs a plugin we do not install (Gradients uses `pytest-random-order`, so its kit passes `-o addopts=`) | `incentive_ci/ports/vanta.py`, `incentive_ci/ports/gradients.py`, `incentive_ci/ports/nova.py`, `action.yml`; commits `96b3ac8`, `e7bd1f7`, `6dc0388`, `5656ee2` |
 
-Not built yet: pull requests to other teams' subnets. See "Status".
+Open: a [pull request on Gradients](https://github.com/gradients-ai/G.O.D/pull/1591) (SN56) since 28 December. Nobody there asked for it, and it has no answer yet. See "Status".
 
 ## What it is
 - **A pytest plugin** (`incentive` fixture, a results table after the run, `--ic-json` for the raw rows as `{"schema": "incentive-ci/run-v1", "rows": [...]}`). Tests are plain pytest:

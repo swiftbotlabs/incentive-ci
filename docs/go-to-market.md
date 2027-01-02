@@ -37,7 +37,8 @@ testnet slot or hosted service, so nothing stops working if we do.
    their scoring code against the scripted miners and send back the result, whatever it says.
 2. **Teams whose mechanism we already cover.** SN13: a finding with a reproduction is open as
    [data-universe #950](https://github.com/macrocosm-os/data-universe/issues/950). Synth: two known issues are recorded in our suite.
-3. **Teams that say yes.** We open a pull request only when a team has asked for it. No unsolicited pull requests, no paid adoption.
+3. **Teams that say yes.** We ask first, then open the pull request, as with Assay. One exception so far: on 28 December we opened a small one on Gradients (SN56)
+   without being asked ([#1591](https://github.com/gradients-ai/G.O.D/pull/1591), a test folder and one workflow). It has no answer yet. No paid adoption.
 
 We publish every answer, including refusals.
 
@@ -46,5 +47,5 @@ The library and the Action stay MIT-licensed and pinned by release. If teams wan
 maintaining its adapter and its list of rule mutations, and reviewing scoring changes before they ship.
 
 ## Where we are today
-Two live subnets are covered on their own code. One outside team runs it in its own CI since 27 December: Assay (testnet subnet 743). **No mainnet subnet does yet**: the demo repository is our own fork and issue #950 has no reply.
+Five live subnets ship as examples. SN13 and Synth run on their own code in our forks, and a kit for Gradients ran green on its own code in our sandbox. One outside team runs it in its own CI since 27 December: Assay (testnet subnet 743). **No mainnet subnet does yet**: the demo repository is our own fork issue #950 has no reply, and the pull request on Gradients is open.
 On the Bittensor testnet, the chain paid our own test subnet's miners the split the tool computes, and it matches one epoch on each of eleven other testnet subnets. The next milestone is a mainnet subnet running the check on its own repository.
