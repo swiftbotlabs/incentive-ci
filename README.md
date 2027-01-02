@@ -11,6 +11,18 @@ that pull request red.**
 
 ![Pay per hotkey in the demo. Rule in place: copier 0, the miner it copies 0.00744, every other miner 0.00993. Rule changed: copier 0.00248, the miner it copies 0.00743, every other miner 0.00990.](https://raw.githubusercontent.com/swiftbotlabs/incentive-ci/main/docs/one-line-change.png)
 
+**Start in four steps**
+
+```
+pip install incentive-ci
+incentive-ci init --scorer yoursubnet.validator.scoring:weights     # writes a starter suite and the CI file
+# fill in two functions in tests/incentives/adapter.py: one honest answer, and one useless one
+incentive-ci run tests/incentives                                   # whom does the scoring pay?
+```
+
+Timed on 2 January 2027 on a made-up subnet whose scoring pays copies: install 2.1 s, init 0.1 s, first red result 0.4 s (4 of 10 starter tests failed, all four
+because copying pays). Filling in the two functions is the part that takes thought. Subnets built from the official template need no function name: [`incentive-ci init`](#add-it-to-your-subnet-in-one-command).
+
 Unit tests check that scoring code runs. These tests check whom it pays: scripted honest and cheating miners (data copiers, sybil
 splits, index inflaters, idle or late hotkeys, garbage answers) go through the subnet's own scoring rules offline, and a pull request
 that breaks one of the payment rules the suite holds turns red. It covers the cheats written for each subnet, not every possible one.
